@@ -9,12 +9,16 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@hugeicons/core-free-icons": "^4.5.2",
     "@hugeicons/react": "^1.1.11",
+    "@prisma/client": "~6.19.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "next": "16.5.3",
@@ -33,7 +37,15 @@
     "eslint-config-next": "16.5.3",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "prisma": "~6.19.3",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma"
+    ]
   }
 }

@@ -1,0 +1,142 @@
+"use client"
+
+import * as React from "react"
+import { toast } from "sonner"
+
+import { TrackerTable } from "@/components/table/tracker-table"
+import { TrashDialog } from "@/components/trash/trash-dialog"
+import { createDefaultSnapshot } from "@/lib/store/defaults"
+import { localStore } from "@/lib/store/local-store"
+import type { CellValue, TrackerColumn, TrackerSnapshot } from "@/lib/types"
+
+export type TrackerWorkspaceProps = {
+  authControls: React.ReactNode
+  banner?: React.ReactNode
+}
+
+export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps) {
+  const [snapshot, setSnapshot] = React.useState<TrackerSnapshot>(() =>
+    createDefaultSnapshot()
+  )
+  const [trashOpen, setTrashOpen] = React.useState(false)
+  const hydrated = React.useRef(false)
+
+  React.useEffect(() => {
+    let cancelled = false
+    localStore.load().then((loaded) => {
+      if (!cancelled) {
+        hydrated.current = true
+        setSnapshot(loaded)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const handleAdd = React.useCallback(async (statusKey?: string) => {
+    try {
+      const result = await localStore.addApplication(snapshot, statusKey)
+      setSnapshot(result.snapshot)
+      toast("Application added", {
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void localStore.deleteApplication(result.snapshot, result.application.key)
+              .then((next) => setSnapshot(next))
+              .catch(() => toast("Could not undo"))
+          },
+        },
+      })
+    } catch {
+      toast("Could not add application")
+    }
+  }, [snapshot])
+
+  const handleCellChange = React.useCallback(
+    async (
+      applicationKey: string,
+      column: TrackerColumn,
+      value: CellValue
+    ): Promise<boolean> => {
+      try {
+        const next = await localStore.updateCell(
+          snapshot,
+          applicationKey,
+          column,
+          value
+        )
+        if (next === null) {
+          toast("Invalid value — the previous value was kept")
+          return false
+        }
+        setSnapshot(next)
+        return true
+      } catch {
+        toast("Could not save — the previous value was kept")
+        return false
+      }
+    },
+    [snapshot]
+  )
+
+  const handleDelete = React.useCallback(
+    async (applicationKey: string) => {
+      try {
+        const next = await localStore.deleteApplication(snapshot, applicationKey)
+        setSnapshot(next)
+        toast("Application deleted", {
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void localStore.restoreApplication(next, applicationKey)
+                .then((restored) => setSnapshot(restored))
+                .catch(() => toast("Could not undo"))
+            },
+          },
+        })
+      } catch {
+        toast("Could not delete application")
+      }
+    },
+    [snapshot]
+  )
+
+  const handleRestore = React.useCallback(
+    async (applicationKey: string) => {
+      try {
+        const next = await localStore.restoreApplication(snapshot, applicationKey)
+        setSnapshot(next)
+      } catch {
+        toast("Could not restore application")
+      }
+    },
+    [snapshot]
+  )
+
+  return (
+    <div className="flex min-h-svh flex-col">
+      <TrackerTable
+        snapshot={snapshot}
+        authControls={authControls}
+        onAdd={(statusKey) => void handleAdd(statusKey)}
+        onCellChange={(applicationKey, column, value) =>
+          handleCellChange(applicationKey, column, value)
+        }
+        onDelete={(applicationKey) => void handleDelete(applicationKey)}
+        onOpenTrash={() => setTrashOpen(true)}
+      />
+      {banner ? (
+        <div className="px-4 pb-3">
+          <div className="mx-auto max-w-2xl">{banner}</div>
+        </div>
+      ) : null}
+      <TrashDialog
+        open={trashOpen}
+        onOpenChange={setTrashOpen}
+        snapshot={snapshot}
+        onRestore={(applicationKey) => void handleRestore(applicationKey)}
+      />
+    </div>
+  )
+}

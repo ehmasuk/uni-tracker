@@ -12,6 +12,7 @@ export const LIMITS = {
 
 export const START_DATE_KEY = "start-date"
 export const END_DATE_KEY = "end-date"
+export const APPLIED_DATE_KEY = "applied-date"
 
 const cellValueSchema = z.union([
   z.string().max(LIMITS.TEXT),
@@ -62,6 +63,23 @@ export const snapshotSchema = z.object({
   columns: z.array(columnSchema).max(LIMITS.COLUMNS),
   applications: z.array(applicationSchema).max(LIMITS.APPLICATIONS),
 })
+
+export const columnTypeSchema = columnSchema.shape.type
+
+export const columnDefinitionSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  type: columnTypeSchema,
+  options: z.array(z.string().max(100)).max(100),
+  statusKeys: z.array(z.string().max(100)).max(LIMITS.STATUSES),
+})
+
+export type ColumnDefinition = z.infer<typeof columnDefinitionSchema>
+
+/** Returns the normalized definition, or null when invalid. */
+export function validateColumnDefinition(input: unknown): ColumnDefinition | null {
+  const parsed = columnDefinitionSchema.safeParse(input)
+  return parsed.success ? parsed.data : null
+}
 
 export function isHttpUrl(value: string): boolean {
   try {

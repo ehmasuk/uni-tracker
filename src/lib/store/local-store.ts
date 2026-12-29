@@ -1,10 +1,18 @@
-import { createDefaultSnapshot } from "@/lib/store/defaults"
+import {
+  createDefaultSnapshot,
+  DEFAULT_APPLIED_DATE_STATUS_KEYS,
+} from "@/lib/store/defaults"
 import {
   addApplicationToSnapshot,
+  addColumnToSnapshot,
   moveApplicationInSnapshot,
   purgeExpiredTrashInSnapshot,
+  reorderColumnInSnapshot,
   setApplicationDeletedAt,
+  setColumnDeletedAt,
   updateCellInSnapshot,
+  updateColumnInSnapshot,
+  type ColumnDefinition,
   type TrackerStore,
 } from "@/lib/store/tracker-store"
 import type { CellValue, TrackerColumn, TrackerSnapshot } from "@/lib/types"
@@ -13,6 +21,29 @@ import { snapshotSchema } from "@/lib/validation"
 export const GUEST_STORAGE_KEY = "uni-tracker:guest"
 
 export class StorageError extends Error {}
+
+/** One-time seed for guest snapshots saved before Applied date had status applicability. */
+export function seedAppliedDateApplicability(
+  snapshot: TrackerSnapshot
+): TrackerSnapshot {
+  const appliedDate = snapshot.columns.find((column) => column.key === "applied-date")
+  if (
+    !appliedDate ||
+    !appliedDate.builtIn ||
+    appliedDate.deletedAt ||
+    appliedDate.statusKeys.length > 0
+  ) {
+    return snapshot
+  }
+  return {
+    ...snapshot,
+    columns: snapshot.columns.map((column) =>
+      column.key === "applied-date"
+        ? { ...column, statusKeys: [...DEFAULT_APPLIED_DATE_STATUS_KEYS] }
+        : column
+    ),
+  }
+}
 
 function getStorage(): Storage | null {
   try {
@@ -54,12 +85,17 @@ export class LocalStore implements TrackerStore {
       const parsed = snapshotSchema.safeParse(JSON.parse(raw))
       if (!parsed.success) return createDefaultSnapshot()
 
-      const purged = purgeExpiredTrashInSnapshot(parsed.data)
-      if (purged.applications.length !== parsed.data.applications.length) {
+      const seeded = seedAppliedDateApplicability(parsed.data)
+      const purged = purgeExpiredTrashInSnapshot(seeded)
+      if (
+        seeded !== parsed.data ||
+        purged.applications.length !== parsed.data.applications.length ||
+        purged.columns.length !== parsed.data.columns.length
+      ) {
         try {
           writeSnapshot(purged)
         } catch {
-          // Keep the purged in-memory view even if persistence fails.
+          // Keep the purged/seeded in-memory view even if persistence fails.
         }
       }
       return purged
@@ -88,6 +124,48 @@ export class LocalStore implements TrackerStore {
   ): Promise<TrackerSnapshot | null> {
     const next = updateCellInSnapshot(snapshot, applicationKey, column, value)
     if (next === null) return null
+    writeSnapshot(next)
+    return next
+  }
+
+  async addColumn(
+    snapshot: TrackerSnapshot,
+    definition: ColumnDefinition
+  ): Promise<TrackerSnapshot | null> {
+    const next = addColumnToSnapshot(snapshot, definition)
+    if (next === null) return null
+    writeSnapshot(next)
+    return next
+  }
+
+  async updateColumn(
+    snapshot: TrackerSnapshot,
+    columnKey: string,
+    patch: Partial<ColumnDefinition>
+  ): Promise<TrackerSnapshot | null> {
+    const next = updateColumnInSnapshot(snapshot, columnKey, patch)
+    if (next === null) return null
+    writeSnapshot(next)
+    return next
+  }
+
+  async reorderColumn(
+    snapshot: TrackerSnapshot,
+    columnKey: string,
+    delta: number
+  ): Promise<TrackerSnapshot | null> {
+    const next = reorderColumnInSnapshot(snapshot, columnKey, delta)
+    if (next === null) return null
+    writeSnapshot(next)
+    return next
+  }
+
+  async setColumnDeletedAt(
+    snapshot: TrackerSnapshot,
+    columnKey: string,
+    deletedAt: string | null
+  ): Promise<TrackerSnapshot> {
+    const next = setColumnDeletedAt(snapshot, columnKey, deletedAt)
     writeSnapshot(next)
     return next
   }

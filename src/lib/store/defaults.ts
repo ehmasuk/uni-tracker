@@ -11,13 +11,15 @@ const DEFAULT_STATUSES: Status[] = [
   { key: "skipped", name: "Skipped", color: "#64748b", position: 8000, isDefault: false, deletedAt: null },
 ]
 
+export const DEFAULT_APPLIED_DATE_STATUS_KEYS = ["applied", "accepted", "rejected"]
+
 const DEFAULT_COLUMNS: TrackerColumn[] = [
   { key: "university", name: "University", type: "text", builtIn: true, options: [], statusKeys: [], position: 1000, deletedAt: null },
   { key: "subject", name: "Subject", type: "text", builtIn: true, options: [], statusKeys: [], position: 2000, deletedAt: null },
   { key: "city", name: "City", type: "text", builtIn: true, options: [], statusKeys: [], position: 3000, deletedAt: null },
   { key: "start-date", name: "Start date", type: "date", builtIn: true, options: [], statusKeys: [], position: 4000, deletedAt: null },
   { key: "end-date", name: "End date", type: "date", builtIn: true, options: [], statusKeys: [], position: 5000, deletedAt: null },
-  { key: "applied-date", name: "Applied date", type: "date", builtIn: true, options: [], statusKeys: [], position: 6000, deletedAt: null },
+  { key: "applied-date", name: "Applied date", type: "date", builtIn: true, options: [], statusKeys: [...DEFAULT_APPLIED_DATE_STATUS_KEYS], position: 6000, deletedAt: null },
   { key: "class-start", name: "Class start", type: "date", builtIn: true, options: [], statusKeys: [], position: 7000, deletedAt: null },
   { key: "type", name: "Type", type: "dropdown", builtIn: true, options: ["Restricted", "Non restricted"], statusKeys: [], position: 8000, deletedAt: null },
   { key: "priority", name: "Priority", type: "dropdown", builtIn: true, options: ["High", "Medium", "Low"], statusKeys: [], position: 9000, deletedAt: null },

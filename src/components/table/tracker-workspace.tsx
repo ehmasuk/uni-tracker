@@ -3,6 +3,8 @@
 import * as React from "react"
 import { toast } from "sonner"
 
+import { ColumnManager } from "@/components/columns/column-manager"
+import { ColumnTrashDialog } from "@/components/columns/column-trash-dialog"
 import { TrackerTable } from "@/components/table/tracker-table"
 import { StatusManager } from "@/components/statuses/status-manager"
 import { TrashDialog } from "@/components/trash/trash-dialog"
@@ -21,6 +23,8 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
   )
   const [trashOpen, setTrashOpen] = React.useState(false)
   const [statusesOpen, setStatusesOpen] = React.useState(false)
+  const [columnsOpen, setColumnsOpen] = React.useState(false)
+  const [columnTrashOpen, setColumnTrashOpen] = React.useState(false)
   const hydrated = React.useRef(false)
 
   React.useEffect(() => {
@@ -90,6 +94,17 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
     }
   }, [])
 
+  const handleRestoreColumn = React.useCallback(
+    async (columnKey: string) => {
+      try {
+        setSnapshot(await localStore.setColumnDeletedAt(snapshot, columnKey, null))
+      } catch {
+        toast("Could not restore column")
+      }
+    },
+    [snapshot]
+  )
+
   const handleMove = React.useCallback(
     async (applicationKey: string, statusKey: string): Promise<boolean> => {
       try {
@@ -154,6 +169,7 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
         onDelete={(applicationKey) => void handleDelete(applicationKey)}
         onOpenTrash={() => setTrashOpen(true)}
         onOpenStatuses={() => setStatusesOpen(true)}
+        onOpenColumns={() => setColumnsOpen(true)}
         onMove={(applicationKey, statusKey) => handleMove(applicationKey, statusKey)}
       />
       {banner ? (
@@ -172,6 +188,19 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
         onOpenChange={setStatusesOpen}
         snapshot={snapshot}
         onChange={(next) => void handleSnapshotChange(next)}
+      />
+      <ColumnManager
+        open={columnsOpen}
+        onOpenChange={setColumnsOpen}
+        snapshot={snapshot}
+        onChange={(next) => void handleSnapshotChange(next)}
+        onOpenTrash={() => setColumnTrashOpen(true)}
+      />
+      <ColumnTrashDialog
+        open={columnTrashOpen}
+        onOpenChange={setColumnTrashOpen}
+        snapshot={snapshot}
+        onRestore={(columnKey) => void handleRestoreColumn(columnKey)}
       />
     </div>
   )

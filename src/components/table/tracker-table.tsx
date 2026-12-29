@@ -100,6 +100,7 @@ function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
 type EditableCellProps = {
   column: TrackerColumn
   value: CellValue | undefined
+  applicable: boolean
   onCommit: (value: CellValue) => boolean | Promise<boolean>
 }
 
@@ -114,7 +115,7 @@ function columnWidthClass(column: TrackerColumn): string {
   return "min-w-[150px]"
 }
 
-function EditableCell({ column, value, onCommit }: EditableCellProps) {
+function EditableCell({ column, value, applicable, onCommit }: EditableCellProps) {
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(value === undefined ? "" : String(value))
   const [lastValue, setLastValue] = React.useState(value)
@@ -131,6 +132,17 @@ function EditableCell({ column, value, onCommit }: EditableCellProps) {
     } else {
       setDraft(value === undefined ? "" : String(value))
     }
+  }
+
+  if (!applicable) {
+    return (
+      <div
+        aria-disabled="true"
+        className="flex min-h-8 w-full items-center truncate rounded-md px-1 text-sm text-muted-foreground/50"
+      >
+        —
+      </div>
+    )
   }
 
   if (column.type === "checkbox") {
@@ -265,6 +277,7 @@ export type TrackerTableProps = {
   onDelete: (applicationKey: string) => void
   onOpenTrash: () => void
   onOpenStatuses: () => void
+  onOpenColumns: () => void
   onMove: (applicationKey: string, statusKey: string) => boolean | Promise<boolean>
 }
 
@@ -276,6 +289,7 @@ export function TrackerTable({
   onDelete,
   onOpenTrash,
   onOpenStatuses,
+  onOpenColumns,
   onMove,
 }: TrackerTableProps) {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set())
@@ -359,6 +373,10 @@ export function TrackerTable({
                       <EditableCell
                         column={column}
                         value={app.values[column.key]}
+                        applicable={
+                          column.statusKeys.length === 0 ||
+                          column.statusKeys.includes(app.statusKey)
+                        }
                         onCommit={(value) => onCellChange(app.key, column, value)}
                       />
                     </TableCell>
@@ -399,6 +417,9 @@ export function TrackerTable({
         <span className="font-medium">uni-tracker</span>
         <Button type="button" size="sm" onClick={() => onAdd()}>
           New application
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onOpenColumns}>
+          Columns
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onOpenStatuses}>
           Statuses

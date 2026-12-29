@@ -14,9 +14,7 @@ import {
   getSnapshotAction,
   importGuestAction,
   moveApplicationAction,
-  purgeExpiredTrashAction,
   reorderColumnAction,
-  restoreApplicationAction,
   saveSnapshotAction,
   setColumnDeletedAtAction,
   updateCellAction,
@@ -91,20 +89,6 @@ export class RemoteStore implements TrackerStore {
     applicationKey: string
   ): Promise<TrackerSnapshot> {
     return deleteApplicationAction(snapshot, applicationKey)
-  }
-
-  async restoreApplication(
-    snapshot: TrackerSnapshot,
-    applicationKey: string
-  ): Promise<TrackerSnapshot> {
-    return restoreApplicationAction(snapshot, applicationKey)
-  }
-
-  async purgeExpiredTrash(
-    snapshot: TrackerSnapshot,
-    now?: Date
-  ): Promise<TrackerSnapshot> {
-    return purgeExpiredTrashAction(snapshot, now)
   }
 
   async importGuest(snapshot: TrackerSnapshot): Promise<TrackerSnapshot | null> {

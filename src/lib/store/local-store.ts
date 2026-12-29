@@ -6,10 +6,7 @@ import {
   addApplicationToSnapshot,
   addColumnToSnapshot,
   moveApplicationInSnapshot,
-  purgeExpiredTrashInSnapshot,
   reorderColumnInSnapshot,
-  setApplicationDeletedAt,
-  setColumnDeletedAt,
   updateCellInSnapshot,
   updateColumnInSnapshot,
   type ColumnDefinition,
@@ -86,19 +83,14 @@ export class LocalStore implements TrackerStore {
       if (!parsed.success) return createDefaultSnapshot()
 
       const seeded = seedAppliedDateApplicability(parsed.data)
-      const purged = purgeExpiredTrashInSnapshot(seeded)
-      if (
-        seeded !== parsed.data ||
-        purged.applications.length !== parsed.data.applications.length ||
-        purged.columns.length !== parsed.data.columns.length
-      ) {
+      if (seeded !== parsed.data) {
         try {
-          writeSnapshot(purged)
+          writeSnapshot(seeded)
         } catch {
-          // Keep the purged/seeded in-memory view even if persistence fails.
+          // Keep the seeded in-memory view even if persistence fails.
         }
       }
-      return purged
+      return seeded
     } catch {
       return createDefaultSnapshot()
     }
@@ -165,7 +157,10 @@ export class LocalStore implements TrackerStore {
     columnKey: string,
     deletedAt: string | null
   ): Promise<TrackerSnapshot> {
-    const next = setColumnDeletedAt(snapshot, columnKey, deletedAt)
+    const next = {
+      ...snapshot,
+      columns: snapshot.columns.filter((col) => col.key !== columnKey),
+    }
     writeSnapshot(next)
     return next
   }
@@ -185,29 +180,12 @@ export class LocalStore implements TrackerStore {
     snapshot: TrackerSnapshot,
     applicationKey: string
   ): Promise<TrackerSnapshot> {
-    const next = setApplicationDeletedAt(
-      snapshot,
-      applicationKey,
-      new Date().toISOString()
-    )
-    writeSnapshot(next)
-    return next
-  }
-
-  async restoreApplication(
-    snapshot: TrackerSnapshot,
-    applicationKey: string
-  ): Promise<TrackerSnapshot> {
-    const next = setApplicationDeletedAt(snapshot, applicationKey, null)
-    writeSnapshot(next)
-    return next
-  }
-
-  async purgeExpiredTrash(
-    snapshot: TrackerSnapshot,
-    now?: Date
-  ): Promise<TrackerSnapshot> {
-    const next = purgeExpiredTrashInSnapshot(snapshot, now)
+    const next = {
+      ...snapshot,
+      applications: snapshot.applications.filter(
+        (app) => app.key !== applicationKey
+      ),
+    }
     writeSnapshot(next)
     return next
   }

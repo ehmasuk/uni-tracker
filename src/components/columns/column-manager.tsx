@@ -53,7 +53,6 @@ type ColumnManagerProps = {
   onOpenChange: (open: boolean) => void
   snapshot: TrackerSnapshot
   onChange: (snapshot: TrackerSnapshot) => void
-  onOpenTrash: () => void
 }
 
 function parseOptions(value: string): string[] {
@@ -68,7 +67,6 @@ export function ColumnManager({
   onOpenChange,
   snapshot,
   onChange,
-  onOpenTrash,
 }: ColumnManagerProps) {
   const [editingKey, setEditingKey] = React.useState<string | null>(null)
   const [editDraft, setEditDraft] = React.useState<ColumnDefinition>(EMPTY_DRAFT)
@@ -394,16 +392,6 @@ export function ColumnManager({
         </div>
 
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              onOpenChange(false)
-              onOpenTrash()
-            }}
-          >
-            Column Trash{deletedColumnCount > 0 ? ` (${deletedColumnCount})` : ""}
-          </Button>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Done
           </Button>

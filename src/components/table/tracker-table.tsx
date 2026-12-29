@@ -332,7 +332,6 @@ export type TrackerTableProps = {
     value: CellValue
   ) => boolean | Promise<boolean>
   onDelete: (applicationKey: string) => void
-  onOpenTrash: () => void
   onOpenStatuses: () => void
   onOpenColumns: () => void
   filters: FilterState
@@ -347,7 +346,6 @@ export function TrackerTable({
   onAdd,
   onCellChange,
   onDelete,
-  onOpenTrash,
   onOpenStatuses,
   onOpenColumns,
   filters,
@@ -528,10 +526,16 @@ export function TrackerTable({
         <Button type="button" size="sm" variant="outline" onClick={onOpenStatuses}>
           Statuses
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onOpenTrash}>
-          Trash{deletedCount > 0 ? ` (${deletedCount})` : ""}
-        </Button>
         <div className="ml-auto flex min-w-0 max-w-xl items-center">{authControls}</div>
+        <Button type="button" size="sm" onClick={() => onAdd()}>
+          New application
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onOpenStatuses}>
+          Statuses
+        </Button>
+        <Button type="button" size="sm" onClick={() => onAdd()}>
+          New application
+        </Button>
       </header>
 
       <div className="min-h-0 flex-1 overflow-x-auto">

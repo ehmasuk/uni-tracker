@@ -4,10 +4,8 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { ColumnManager } from "@/components/columns/column-manager"
-import { ColumnTrashDialog } from "@/components/columns/column-trash-dialog"
 import { TrackerTable } from "@/components/table/tracker-table"
 import { StatusManager } from "@/components/statuses/status-manager"
-import { TrashDialog } from "@/components/trash/trash-dialog"
 import { createDefaultSnapshot } from "@/lib/store/defaults"
 import { localStore, GUEST_STORAGE_KEY } from "@/lib/store/local-store"
 import { remoteStore } from "@/lib/store/remote-store"
@@ -27,10 +25,8 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
   )
   const [store, setStore] = React.useState<typeof localStore>(localStore)
   const [userId, setUserId] = React.useState<string | null>(null)
-  const [trashOpen, setTrashOpen] = React.useState(false)
   const [statusesOpen, setStatusesOpen] = React.useState(false)
   const [columnsOpen, setColumnsOpen] = React.useState(false)
-  const [columnTrashOpen, setColumnTrashOpen] = React.useState(false)
   const [filters, setFilters] = React.useState<FilterState>(EMPTY_FILTERS)
   const hydrated = React.useRef(false)
   const importChecked = React.useRef(false)
@@ -198,20 +194,6 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
     setFilters(EMPTY_FILTERS)
   }, [])
 
-  const handleRestoreColumn = React.useCallback(
-    async (columnKey: string) => {
-      try {
-        setSnapshot(await store.setColumnDeletedAt(snapshot, columnKey, null))
-        if (userId) {
-          userCache.set(userId, snapshot)
-        }
-      } catch {
-        toast("Could not restore column")
-      }
-    },
-    [snapshot, store, userId]
-  )
-
   const handleMove = React.useCallback(
     async (applicationKey: string, statusKey: string): Promise<boolean> => {
       if (isReadOnly) {
@@ -249,41 +231,9 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
         if (userId) {
           userCache.set(userId, next)
         }
-        toast("Application deleted", {
-          action: {
-            label: "Undo",
-            onClick: () => {
-              void store
-                .restoreApplication(next, applicationKey)
-                .then((restored) => {
-                  setSnapshot(restored)
-                  if (userId) userCache.set(userId, restored)
-                })
-                .catch(() => toast("Could not undo"))
-            },
-          },
-        })
+        toast("Application deleted", {})
       } catch {
         toast("Could not delete application")
-      }
-    },
-    [snapshot, store, userId]
-  )
-
-  const handleRestore = React.useCallback(
-    async (applicationKey: string) => {
-      if (isReadOnly) {
-        toast("You are offline — edits are read-only")
-        return
-      }
-      try {
-        const next = await store.restoreApplication(snapshot, applicationKey)
-        setSnapshot(next)
-        if (userId) {
-          userCache.set(userId, next)
-        }
-      } catch {
-        toast("Could not restore application")
       }
     },
     [snapshot, store, userId]
@@ -299,7 +249,6 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
           handleCellChange(applicationKey, column, value)
         }
         onDelete={(applicationKey) => void handleDelete(applicationKey)}
-        onOpenTrash={() => setTrashOpen(true)}
         onOpenStatuses={() => setStatusesOpen(true)}
         onOpenColumns={() => setColumnsOpen(true)}
         filters={filters}
@@ -312,12 +261,6 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
           <div className="mx-auto max-w-2xl">{banner}</div>
         </div>
       ) : null}
-      <TrashDialog
-        open={trashOpen}
-        onOpenChange={setTrashOpen}
-        snapshot={snapshot}
-        onRestore={(applicationKey) => void handleRestore(applicationKey)}
-      />
       <StatusManager
         open={statusesOpen}
         onOpenChange={setStatusesOpen}
@@ -329,13 +272,6 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
         onOpenChange={setColumnsOpen}
         snapshot={snapshot}
         onChange={(next) => void handleSnapshotChange(next)}
-        onOpenTrash={() => setColumnTrashOpen(true)}
-      />
-      <ColumnTrashDialog
-        open={columnTrashOpen}
-        onOpenChange={setColumnTrashOpen}
-        snapshot={snapshot}
-        onRestore={(columnKey) => void handleRestoreColumn(columnKey)}
       />
     </div>
   )

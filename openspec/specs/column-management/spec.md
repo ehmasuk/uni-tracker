@@ -68,12 +68,12 @@ The built-in Applied date column SHALL be applicable to the Applied, Accepted, a
 
 ### Requirement: Column trash and restoration
 
-Deleting a custom column SHALL mark it with a soft-delete timestamp, hide it from the table, and keep its values on all rows. Deleted custom columns MUST be listed in a Column Trash view, MUST be restorable within 30 days with their values intact, and MUST be purged once older than 30 days.
+Deleting a custom column SHALL permanently remove it immediately. Deleted columns cannot be recovered; there is no Column Trash, Undo, or restore path.
 
 #### Scenario: Deleting and restoring a custom column
-- **WHEN** a user deletes a custom column and later restores it from Column Trash within 30 days
-- **THEN** the column reappears in its previous position with all row values intact
+- **WHEN** a user deletes a custom column
+- **THEN** the column is permanently removed and no restore action is offered
 
 #### Scenario: Purging expired column trash
-- **WHEN** the app loads after a deleted custom column has been in trash for more than 30 days
-- **THEN** the column and its stored values are removed permanently
+- **WHEN** a user deletes a custom column
+- **THEN** there is no Column Trash view and no items to purge; the deletion is immediate and final

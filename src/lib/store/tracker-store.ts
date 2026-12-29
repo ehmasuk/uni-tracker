@@ -53,14 +53,6 @@ export interface TrackerStore {
     snapshot: TrackerSnapshot,
     applicationKey: string
   ): Promise<TrackerSnapshot>
-  restoreApplication(
-    snapshot: TrackerSnapshot,
-    applicationKey: string
-  ): Promise<TrackerSnapshot>
-  purgeExpiredTrash(
-    snapshot: TrackerSnapshot,
-    now?: Date
-  ): Promise<TrackerSnapshot>
 }
 
 function localDateString(now: Date): string {

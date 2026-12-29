@@ -89,12 +89,12 @@ The table SHALL show all built-in columns and all active custom columns in confi
 
 ### Requirement: Delete with Undo and 30-day Trash
 
-Deleting an application SHALL show an Undo action and mark it as deleted with a timestamp rather than erasing it immediately. Deleted applications MUST remain restorable from a Trash view for 30 days and MUST be removed once older than 30 days.
+Deleting an application SHALL permanently remove it immediately. Deleted applications cannot be recovered; there is no Trash, Undo, or restore path.
 
 #### Scenario: Undoing a delete
-- **WHEN** a user deletes a row and chooses Undo from the toast
-- **THEN** the row returns to its status group with its values intact
+- **WHEN** a user deletes a row
+- **THEN** the row is permanently removed and no Undo action is offered
 
 #### Scenario: Restoring from Trash and purging expired items
-- **WHEN** a user opens Trash, restores a row deleted within 30 days, or loads the app after 30 days have passed
-- **THEN** the restored row returns to its group and items older than 30 days are removed
+- **WHEN** a user deletes a row
+- **THEN** there is no Trash view and no items to purge; the deletion is immediate and final

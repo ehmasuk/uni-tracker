@@ -357,16 +357,13 @@ export async function setColumnDeletedAtAction(
   const target = snapshot.columns.find((c) => c.key === columnKey)
   if (!target || target.builtIn) return snapshot
 
-  await prisma.column.update({
+  await prisma.column.delete({
     where: { userId_key: { userId, key: columnKey } },
-    data: { deletedAt: deletedAt ? new Date(deletedAt) : null },
   })
 
   return {
     ...snapshot,
-    columns: snapshot.columns.map((c) =>
-      c.key === columnKey ? { ...c, deletedAt } : c
-    ),
+    columns: snapshot.columns.filter((c) => c.key !== columnKey),
   }
 }
 
@@ -412,74 +409,16 @@ export async function deleteApplicationAction(
 ): Promise<TrackerSnapshot> {
   const userId = await requireUser()
 
-  await prisma.application.update({
+  await prisma.application.delete({
     where: { userId_key: { userId, key: applicationKey } },
-    data: {
-      deletedAt: new Date(),
-      updatedAt: new Date(),
-    },
   })
 
   return {
     ...snapshot,
-    applications: snapshot.applications.map((app) =>
-      app.key === applicationKey
-        ? {
-            ...app,
-            deletedAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          }
-        : app
+    applications: snapshot.applications.filter(
+      (app) => app.key !== applicationKey
     ),
   }
-}
-
-export async function restoreApplicationAction(
-  snapshot: TrackerSnapshot,
-  applicationKey: string
-): Promise<TrackerSnapshot> {
-  const userId = await requireUser()
-
-  await prisma.application.update({
-    where: { userId_key: { userId, key: applicationKey } },
-    data: { deletedAt: null, updatedAt: new Date() },
-  })
-
-  return {
-    ...snapshot,
-    applications: snapshot.applications.map((app) =>
-      app.key === applicationKey
-        ? { ...app, deletedAt: null, updatedAt: new Date().toISOString() }
-        : app
-    ),
-  }
-}
-
-export async function purgeExpiredTrashAction(
-  snapshot: TrackerSnapshot,
-  now?: Date
-): Promise<TrackerSnapshot> {
-  const userId = await requireUser()
-  const nowDate = now ?? new Date()
-  const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000
-  const cutoffDate = new Date(nowDate.getTime() - TRASH_TTL_MS)
-
-  await prisma.application.deleteMany({
-    where: {
-      userId,
-      deletedAt: { lt: cutoffDate },
-    },
-  })
-
-  await prisma.column.deleteMany({
-    where: {
-      userId,
-      deletedAt: { lt: cutoffDate },
-      builtIn: false,
-    },
-  })
-
-  return getUserSnapshot()
 }
 
 export async function importGuestAction(

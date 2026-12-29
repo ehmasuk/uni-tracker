@@ -46,6 +46,8 @@ import {
   type FilterState,
 } from "@/lib/table-filters"
 import { END_DATE_KEY, isHttpUrl, START_DATE_KEY } from "@/lib/validation"
+import { format } from "date-fns"
+import { DatePicker } from "@/components/ui/date-picker"
 
 const DATE_COLOR_CLASS: Record<DateColor, string> = {
   green: "text-green-700",
@@ -264,16 +266,25 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
     if (column.type === "long text") {
       return <Textarea {...commonProps} className="min-h-16 w-full" />
     }
+    if (column.type === "date") {
+      return (
+        <DatePicker
+          selected={
+            typeof value === "string" ? new Date(value) : null
+          }
+          onSelect={(next) =>
+            commit(next ? format(next, "yyyy-MM-dd") : "")
+          }
+          defaultMonth={
+            typeof value === "string" ? new Date(value) : undefined
+          }
+        />
+      )
+    }
     return (
       <Input
         {...commonProps}
-        type={
-          column.type === "date"
-            ? "date"
-            : column.type === "number"
-              ? "number"
-              : "text"
-        }
+        type={column.type === "number" ? "number" : "text"}
         className="h-8 w-full"
       />
     )
@@ -527,15 +538,6 @@ export function TrackerTable({
           Statuses
         </Button>
         <div className="ml-auto flex min-w-0 max-w-xl items-center">{authControls}</div>
-        <Button type="button" size="sm" onClick={() => onAdd()}>
-          New application
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onOpenStatuses}>
-          Statuses
-        </Button>
-        <Button type="button" size="sm" onClick={() => onAdd()}>
-          New application
-        </Button>
       </header>
 
       <div className="min-h-0 flex-1 overflow-x-auto">
@@ -566,7 +568,7 @@ export function TrackerTable({
               const rows = visibleApplications
                 .filter((app) => app.statusKey === status.key)
                 .sort((a, b) => a.position - b.position)
-              if (filtersActive && rows.length === 0) return null
+              if (rows.length === 0) return null
               return renderStatusGroup(status, rows)
             })}
           </TableBody>

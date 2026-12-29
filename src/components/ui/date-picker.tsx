@@ -13,19 +13,25 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-export function DatePickerDemo() {
-  const [date, setDate] = React.useState<Date | null>(null)
-
+export function DatePicker({
+  selected,
+  onSelect,
+  defaultMonth,
+}: {
+  selected: Date | null | undefined
+  onSelect: (date: Date | null) => void
+  defaultMonth?: Date
+}) {
   return (
     <Popover>
       <PopoverTrigger
         render={
           <Button
             variant="outline"
-            data-empty={!date}
+            data-empty={!selected}
             className="w-[212px] justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
           >
-            {date ? format(date, "PPP") : <span>Pick a date</span>}
+            {selected ? format(selected, "PPP") : <span>Pick a date</span>}
             <HugeiconsIcon
               icon={Calendar01Icon}
               className="size-4 inline-end"
@@ -37,11 +43,11 @@ export function DatePickerDemo() {
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          selected={date ?? undefined}
+          selected={selected ?? undefined}
           onSelect={(next) =>
-            setDate(Array.isArray(next) ? (next[0] ?? null) : next)
+            onSelect(Array.isArray(next) ? (next[0] ?? null) : next)
           }
-          defaultMonth={date ?? undefined}
+          defaultMonth={defaultMonth ?? undefined}
         />
       </PopoverContent>
     </Popover>

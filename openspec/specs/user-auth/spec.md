@@ -47,15 +47,6 @@ Server-side data operations SHALL obtain the user identity exclusively from the 
 - **THEN** the operation is rejected before touching the database
 - **AND** no user identifier from the request is accepted as a substitute
 
-### Requirement: Account deletion
-
-A signed-in user SHALL be able to delete their account and all associated data. Deletion MUST remove every status, column, and application belonging to that user as well as authentication records, then end the session.
-
-#### Scenario: Deleting an account
-- **WHEN** a signed-in user confirms account deletion
-- **THEN** all of that user's statuses, columns, applications, accounts, and sessions are removed
-- **AND** the user is signed out and the guest experience is restored
-
 ### Requirement: Authentication configuration
 
 The system SHALL read Google credentials from `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`, and the session secret from `AUTH_SECRET`, alongside `DATABASE_URL`. Secrets MUST stay in uncommitted environment files and MUST NOT be logged or committed. The OAuth callback path SHALL be `/api/auth/callback/google`.

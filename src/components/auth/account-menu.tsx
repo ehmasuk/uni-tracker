@@ -4,14 +4,6 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -25,17 +17,13 @@ type AccountMenuProps = {
   name?: string | null
   email?: string | null
   signOutAction: () => Promise<void>
-  deleteAccountAction: () => Promise<void>
 }
 
 export function AccountMenu({
   name,
   email,
   signOutAction,
-  deleteAccountAction,
 }: AccountMenuProps) {
-  const [deleteOpen, setDeleteOpen] = React.useState(false)
-
   return (
     <>
       <DropdownMenu>
@@ -55,37 +43,8 @@ export function AccountMenu({
           <DropdownMenuItem onClick={() => void signOutAction()}>
             Sign out
           </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            Delete account
-          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete account?</DialogTitle>
-            <DialogDescription>
-              This permanently deletes your account and all of your saved statuses, columns,
-              and applications. This cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => void deleteAccountAction()}
-            >
-              Delete account
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

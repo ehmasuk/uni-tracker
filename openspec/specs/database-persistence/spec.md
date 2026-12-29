@@ -67,11 +67,11 @@ The system SHALL persist statuses with name, color, fractional position, default
 
 ### Requirement: Account and authentication records
 
-The system SHALL persist user, account, session, and verification-token records using MongoDB ObjectId identifiers for records and user references, with cascade deletion of account and session records when the user is deleted.
+The system SHALL persist user, account, session, and verification-token records using MongoDB ObjectId identifiers for records and user references.
 
 #### Scenario: Deleting a user account
-- **WHEN** a user record is deleted
-- **THEN** all of that user's account and session records are deleted automatically
+- **WHEN** an attempt is made to delete a user account through the application
+- **THEN** account deletion is not available through the application
 
 ### Requirement: Server-only database access
 

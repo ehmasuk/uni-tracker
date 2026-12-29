@@ -4,6 +4,7 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { TrackerTable } from "@/components/table/tracker-table"
+import { StatusManager } from "@/components/statuses/status-manager"
 import { TrashDialog } from "@/components/trash/trash-dialog"
 import { createDefaultSnapshot } from "@/lib/store/defaults"
 import { localStore } from "@/lib/store/local-store"
@@ -19,6 +20,7 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
     createDefaultSnapshot()
   )
   const [trashOpen, setTrashOpen] = React.useState(false)
+  const [statusesOpen, setStatusesOpen] = React.useState(false)
   const hydrated = React.useRef(false)
 
   React.useEffect(() => {
@@ -80,6 +82,32 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
     [snapshot]
   )
 
+  const handleSnapshotChange = React.useCallback(async (next: TrackerSnapshot) => {
+    try {
+      setSnapshot(await localStore.save(next))
+    } catch {
+      toast("Could not save — the previous value was kept")
+    }
+  }, [])
+
+  const handleMove = React.useCallback(
+    async (applicationKey: string, statusKey: string): Promise<boolean> => {
+      try {
+        const next = await localStore.moveApplication(snapshot, applicationKey, statusKey)
+        if (next === null) {
+          toast("Could not move application")
+          return false
+        }
+        setSnapshot(next)
+        return true
+      } catch {
+        toast("Could not move application")
+        return false
+      }
+    },
+    [snapshot]
+  )
+
   const handleDelete = React.useCallback(
     async (applicationKey: string) => {
       try {
@@ -125,6 +153,8 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
         }
         onDelete={(applicationKey) => void handleDelete(applicationKey)}
         onOpenTrash={() => setTrashOpen(true)}
+        onOpenStatuses={() => setStatusesOpen(true)}
+        onMove={(applicationKey, statusKey) => handleMove(applicationKey, statusKey)}
       />
       {banner ? (
         <div className="px-4 pb-3">
@@ -136,6 +166,12 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
         onOpenChange={setTrashOpen}
         snapshot={snapshot}
         onRestore={(applicationKey) => void handleRestore(applicationKey)}
+      />
+      <StatusManager
+        open={statusesOpen}
+        onOpenChange={setStatusesOpen}
+        snapshot={snapshot}
+        onChange={(next) => void handleSnapshotChange(next)}
       />
     </div>
   )

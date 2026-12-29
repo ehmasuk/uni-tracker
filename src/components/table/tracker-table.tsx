@@ -4,6 +4,14 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -28,7 +36,66 @@ import type {
   TrackerColumn,
   TrackerSnapshot,
 } from "@/lib/types"
-import { isHttpUrl } from "@/lib/validation"
+import { dateColor, dateLabel, type DateColor } from "@/lib/dates"
+import { END_DATE_KEY, isHttpUrl, START_DATE_KEY } from "@/lib/validation"
+
+const DATE_COLOR_CLASS: Record<DateColor, string> = {
+  green: "text-green-700",
+  yellow: "text-yellow-700",
+  red: "text-red-700",
+}
+
+type MoveToMenuProps = {
+  currentStatus: Status | undefined
+  statuses: Status[]
+  onMove: (statusKey: string) => void
+}
+
+function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            aria-label="Move to"
+            className="max-w-48 gap-1.5"
+          >
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: currentStatus?.color ?? "#64748b" }}
+            />
+            <span className="truncate">{currentStatus?.name ?? "Move to"}</span>
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="start">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Move to</DropdownMenuLabel>
+          {statuses.map((status) => (
+            <DropdownMenuItem
+              key={status.key}
+              onClick={() => {
+                if (status.key !== currentStatus?.key) onMove(status.key)
+              }}
+            >
+              <span
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: status.color }}
+              />
+              <span className="flex-1 truncate">{status.name}</span>
+              {status.key === currentStatus?.key ? (
+                <span aria-hidden="true">✓</span>
+              ) : null}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 type EditableCellProps = {
   column: TrackerColumn
@@ -145,6 +212,11 @@ function EditableCell({ column, value, onCommit }: EditableCellProps) {
 
   const display = value === undefined || value === "" ? "—" : String(value)
   const isSafeLink = column.type === "link" && isHttpUrl(display)
+  const isTrackedDate =
+    column.key === START_DATE_KEY || column.key === END_DATE_KEY
+  const tone = isTrackedDate ? dateColor(value, column.key) : null
+  const label = isTrackedDate ? dateLabel(value, column.key) : ""
+  const colorClass = tone ? ` ${DATE_COLOR_CLASS[tone]} font-medium` : ""
 
   return (
     <div
@@ -159,7 +231,12 @@ function EditableCell({ column, value, onCommit }: EditableCellProps) {
         }
       }}
     >
-      {isSafeLink ? (
+      {isTrackedDate ? (
+        <span className={`flex min-w-0 items-center gap-1.5 truncate${colorClass}`}>
+          <span className="truncate">{display}</span>
+          {label ? <span className="shrink-0 text-xs">{label}</span> : null}
+        </span>
+      ) : isSafeLink ? (
         <a
           href={display}
           target="_blank"
@@ -187,6 +264,8 @@ export type TrackerTableProps = {
   ) => boolean | Promise<boolean>
   onDelete: (applicationKey: string) => void
   onOpenTrash: () => void
+  onOpenStatuses: () => void
+  onMove: (applicationKey: string, statusKey: string) => boolean | Promise<boolean>
 }
 
 export function TrackerTable({
@@ -196,6 +275,8 @@ export function TrackerTable({
   onCellChange,
   onDelete,
   onOpenTrash,
+  onOpenStatuses,
+  onMove,
 }: TrackerTableProps) {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set())
 
@@ -267,20 +348,32 @@ export function TrackerTable({
           ? rows.map((app) => (
               <TableRow key={app.key}>
                 {columns.map((column, index) => (
-                  <TableCell
-                    key={column.key}
-                    className={
-                      index === 0
-                        ? `sticky left-0 z-10 bg-background ${columnWidthClass(column)}`
-                        : columnWidthClass(column)
-                    }
-                  >
-                    <EditableCell
-                      column={column}
-                      value={app.values[column.key]}
-                      onCommit={(value) => onCellChange(app.key, column, value)}
-                    />
-                  </TableCell>
+                  <React.Fragment key={column.key}>
+                    <TableCell
+                      className={
+                        index === 0
+                          ? `sticky left-0 z-10 bg-background ${columnWidthClass(column)}`
+                          : columnWidthClass(column)
+                      }
+                    >
+                      <EditableCell
+                        column={column}
+                        value={app.values[column.key]}
+                        onCommit={(value) => onCellChange(app.key, column, value)}
+                      />
+                    </TableCell>
+                    {index === 0 ? (
+                      <TableCell className="min-w-[150px]">
+                        <MoveToMenu
+                          currentStatus={statuses.find((s) => s.key === app.statusKey)}
+                          statuses={statuses}
+                          onMove={(nextStatusKey) =>
+                            void onMove(app.key, nextStatusKey)
+                          }
+                        />
+                      </TableCell>
+                    ) : null}
+                  </React.Fragment>
                 ))}
                 <TableCell className="w-10 text-right">
                   <Button
@@ -307,6 +400,9 @@ export function TrackerTable({
         <Button type="button" size="sm" onClick={() => onAdd()}>
           New application
         </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onOpenStatuses}>
+          Statuses
+        </Button>
         <Button type="button" size="sm" variant="outline" onClick={onOpenTrash}>
           Trash{deletedCount > 0 ? ` (${deletedCount})` : ""}
         </Button>
@@ -318,16 +414,20 @@ export function TrackerTable({
           <TableHeader>
             <TableRow>
               {columns.map((column, index) => (
-                <TableHead
-                  key={column.key}
-                  className={
-                    index === 0
-                      ? `sticky left-0 z-10 bg-muted ${columnWidthClass(column)}`
-                      : columnWidthClass(column)
-                  }
-                >
-                  {column.name}
-                </TableHead>
+                <React.Fragment key={column.key}>
+                  <TableHead
+                    className={
+                      index === 0
+                        ? `sticky left-0 z-10 bg-muted ${columnWidthClass(column)}`
+                        : columnWidthClass(column)
+                    }
+                  >
+                    {column.name}
+                  </TableHead>
+                  {index === 0 ? (
+                    <TableHead className="min-w-[150px]">Move to</TableHead>
+                  ) : null}
+                </React.Fragment>
               ))}
               <TableHead className="w-10" />
             </TableRow>

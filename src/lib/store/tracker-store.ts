@@ -16,6 +16,11 @@ export interface TrackerStore {
     column: TrackerColumn,
     value: CellValue
   ): Promise<TrackerSnapshot | null>
+  moveApplication(
+    snapshot: TrackerSnapshot,
+    applicationKey: string,
+    statusKey: string
+  ): Promise<TrackerSnapshot | null>
   deleteApplication(
     snapshot: TrackerSnapshot,
     applicationKey: string
@@ -86,6 +91,33 @@ export function updateCellInSnapshot(
         ? {
             ...app,
             values: { ...app.values, [column.key]: normalized },
+            updatedAt: now.toISOString(),
+          }
+        : app
+    ),
+  }
+}
+
+export function moveApplicationInSnapshot(
+  snapshot: TrackerSnapshot,
+  applicationKey: string,
+  statusKey: string,
+  now = new Date()
+): TrackerSnapshot | null {
+  const target = snapshot.applications.find((app) => app.key === applicationKey)
+  const status = snapshot.statuses.find((s) => s.key === statusKey && !s.deletedAt)
+  if (!target || target.deletedAt || !status) return null
+  if (target.statusKey === statusKey) return snapshot
+
+  const position = nextPosition(snapshot, statusKey)
+  return {
+    ...snapshot,
+    applications: snapshot.applications.map((app) =>
+      app.key === applicationKey
+        ? {
+            ...app,
+            statusKey,
+            position,
             updatedAt: now.toISOString(),
           }
         : app

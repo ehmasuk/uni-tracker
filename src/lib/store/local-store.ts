@@ -1,6 +1,7 @@
 import { createDefaultSnapshot } from "@/lib/store/defaults"
 import {
   addApplicationToSnapshot,
+  moveApplicationInSnapshot,
   purgeExpiredTrashInSnapshot,
   setApplicationDeletedAt,
   updateCellInSnapshot,
@@ -67,6 +68,11 @@ export class LocalStore implements TrackerStore {
     }
   }
 
+  async save(snapshot: TrackerSnapshot): Promise<TrackerSnapshot> {
+    writeSnapshot(snapshot)
+    return snapshot
+  }
+
   async addApplication(snapshot: TrackerSnapshot, statusKey?: string) {
     const result = addApplicationToSnapshot(snapshot, statusKey)
     if (!result) throw new StorageError("Cannot add application")
@@ -81,6 +87,17 @@ export class LocalStore implements TrackerStore {
     value: CellValue
   ): Promise<TrackerSnapshot | null> {
     const next = updateCellInSnapshot(snapshot, applicationKey, column, value)
+    if (next === null) return null
+    writeSnapshot(next)
+    return next
+  }
+
+  async moveApplication(
+    snapshot: TrackerSnapshot,
+    applicationKey: string,
+    statusKey: string
+  ): Promise<TrackerSnapshot | null> {
+    const next = moveApplicationInSnapshot(snapshot, applicationKey, statusKey)
     if (next === null) return null
     writeSnapshot(next)
     return next

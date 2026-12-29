@@ -10,6 +10,7 @@ import { StatusManager } from "@/components/statuses/status-manager"
 import { TrashDialog } from "@/components/trash/trash-dialog"
 import { createDefaultSnapshot } from "@/lib/store/defaults"
 import { localStore } from "@/lib/store/local-store"
+import { EMPTY_FILTERS, type FilterState } from "@/lib/table-filters"
 import type { CellValue, TrackerColumn, TrackerSnapshot } from "@/lib/types"
 
 export type TrackerWorkspaceProps = {
@@ -25,6 +26,7 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
   const [statusesOpen, setStatusesOpen] = React.useState(false)
   const [columnsOpen, setColumnsOpen] = React.useState(false)
   const [columnTrashOpen, setColumnTrashOpen] = React.useState(false)
+  const [filters, setFilters] = React.useState<FilterState>(EMPTY_FILTERS)
   const hydrated = React.useRef(false)
 
   React.useEffect(() => {
@@ -85,6 +87,10 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
     },
     [snapshot]
   )
+
+  const handleClearFilters = React.useCallback(() => {
+    setFilters(EMPTY_FILTERS)
+  }, [])
 
   const handleSnapshotChange = React.useCallback(async (next: TrackerSnapshot) => {
     try {
@@ -170,6 +176,9 @@ export function TrackerWorkspace({ authControls, banner }: TrackerWorkspaceProps
         onOpenTrash={() => setTrashOpen(true)}
         onOpenStatuses={() => setStatusesOpen(true)}
         onOpenColumns={() => setColumnsOpen(true)}
+        filters={filters}
+        onFiltersChange={setFilters}
+        onClearFilters={handleClearFilters}
         onMove={(applicationKey, statusKey) => handleMove(applicationKey, statusKey)}
       />
       {banner ? (

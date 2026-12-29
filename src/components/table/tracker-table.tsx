@@ -2,10 +2,12 @@
 
 import * as React from "react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuLabel,
@@ -37,6 +39,12 @@ import type {
   TrackerSnapshot,
 } from "@/lib/types"
 import { dateColor, dateLabel, type DateColor } from "@/lib/dates"
+import {
+  filterApplications,
+  filterOptions,
+  hasActiveFilters,
+  type FilterState,
+} from "@/lib/table-filters"
 import { END_DATE_KEY, isHttpUrl, START_DATE_KEY } from "@/lib/validation"
 
 const DATE_COLOR_CLASS: Record<DateColor, string> = {
@@ -91,6 +99,55 @@ function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
               ) : null}
             </DropdownMenuItem>
           ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+type FilterMenuProps = {
+  label: string
+  options: { value: string; label: string }[]
+  selected: string[]
+  onChange: (next: string[]) => void
+}
+
+function FilterMenu({ label, options, selected, onChange }: FilterMenuProps) {
+  function toggle(value: string) {
+    onChange(
+      selected.includes(value)
+        ? selected.filter((item) => item !== value)
+        : [...selected, value]
+    )
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button type="button" size="sm" variant="outline" className="gap-1.5">
+            {label}
+            {selected.length > 0 ? (
+              <Badge variant="secondary">{selected.length}</Badge>
+            ) : null}
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="start">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{label}</DropdownMenuLabel>
+          {options.map((option) => (
+            <DropdownMenuCheckboxItem
+              key={option.value}
+              checked={selected.includes(option.value)}
+              onCheckedChange={() => toggle(option.value)}
+            >
+              {option.label}
+            </DropdownMenuCheckboxItem>
+          ))}
+          {options.length === 0 ? (
+            <DropdownMenuLabel>No options</DropdownMenuLabel>
+          ) : null}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -278,6 +335,9 @@ export type TrackerTableProps = {
   onOpenTrash: () => void
   onOpenStatuses: () => void
   onOpenColumns: () => void
+  filters: FilterState
+  onFiltersChange: (filters: FilterState) => void
+  onClearFilters: () => void
   onMove: (applicationKey: string, statusKey: string) => boolean | Promise<boolean>
 }
 
@@ -290,6 +350,9 @@ export function TrackerTable({
   onOpenTrash,
   onOpenStatuses,
   onOpenColumns,
+  filters,
+  onFiltersChange,
+  onClearFilters,
   onMove,
 }: TrackerTableProps) {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set())
@@ -312,6 +375,12 @@ export function TrackerTable({
     () => snapshot.applications.filter((app) => !app.deletedAt),
     [snapshot.applications]
   )
+  const visibleApplications = React.useMemo(
+    () => filterApplications(activeApplications, snapshot, filters),
+    [activeApplications, snapshot, filters]
+  )
+  const filterChoices = React.useMemo(() => filterOptions(snapshot), [snapshot])
+  const filtersActive = hasActiveFilters(filters)
   const deletedCount = snapshot.applications.length - activeApplications.length
 
   function toggleStatus(key: string) {
@@ -415,6 +484,41 @@ export function TrackerTable({
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
         <span className="font-medium">uni-tracker</span>
+        <Input
+          value={filters.search}
+          onChange={(event) =>
+            onFiltersChange({ ...filters, search: event.target.value })
+          }
+          placeholder="Search applications"
+          aria-label="Search applications"
+          className="h-8 w-44 sm:w-56"
+        />
+        <FilterMenu
+          label="Status"
+          options={filterChoices.statuses.map((status) => ({
+            value: status.key,
+            label: status.name,
+          }))}
+          selected={filters.statuses}
+          onChange={(statuses) => onFiltersChange({ ...filters, statuses })}
+        />
+        <FilterMenu
+          label="Type"
+          options={filterChoices.types.map((value) => ({ value, label: value }))}
+          selected={filters.types}
+          onChange={(types) => onFiltersChange({ ...filters, types })}
+        />
+        <FilterMenu
+          label="Priority"
+          options={filterChoices.priorities.map((value) => ({ value, label: value }))}
+          selected={filters.priorities}
+          onChange={(priorities) => onFiltersChange({ ...filters, priorities })}
+        />
+        {filtersActive ? (
+          <Button type="button" size="sm" variant="ghost" onClick={onClearFilters}>
+            Clear
+          </Button>
+        ) : null}
         <Button type="button" size="sm" onClick={() => onAdd()}>
           New application
         </Button>
@@ -454,14 +558,13 @@ export function TrackerTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {statuses.map((status) =>
-              renderStatusGroup(
-                status,
-                activeApplications
-                  .filter((app) => app.statusKey === status.key)
-                  .sort((a, b) => a.position - b.position)
-              )
-            )}
+            {statuses.map((status) => {
+              const rows = visibleApplications
+                .filter((app) => app.statusKey === status.key)
+                .sort((a, b) => a.position - b.position)
+              if (filtersActive && rows.length === 0) return null
+              return renderStatusGroup(status, rows)
+            })}
           </TableBody>
         </Table>
       </div>

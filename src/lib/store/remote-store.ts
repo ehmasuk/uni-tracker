@@ -1,0 +1,127 @@
+import type {
+  Application,
+  CellValue,
+  TrackerColumn,
+  TrackerSnapshot,
+} from "@/lib/types"
+import type { ColumnDefinition } from "@/lib/validation"
+import {
+  addApplicationAction,
+  addColumnAction,
+  clearCacheAction,
+  deleteAccountAction,
+  deleteApplicationAction,
+  getSnapshotAction,
+  importGuestAction,
+  moveApplicationAction,
+  purgeExpiredTrashAction,
+  reorderColumnAction,
+  restoreApplicationAction,
+  saveSnapshotAction,
+  setColumnDeletedAtAction,
+  updateCellAction,
+  updateColumnAction,
+} from "@/server/actions/tracker"
+import type { TrackerStore } from "@/lib/store/tracker-store"
+
+export class RemoteStore implements TrackerStore {
+  async load(): Promise<TrackerSnapshot> {
+    return getSnapshotAction()
+  }
+
+  async addApplication(
+    snapshot: TrackerSnapshot,
+    statusKey?: string
+  ): Promise<{ snapshot: TrackerSnapshot; application: Application }> {
+    const result = await addApplicationAction(snapshot, statusKey)
+    if (!result) throw new Error("Cannot add application")
+    return result
+  }
+
+  async updateCell(
+    snapshot: TrackerSnapshot,
+    applicationKey: string,
+    column: TrackerColumn,
+    value: CellValue
+  ): Promise<TrackerSnapshot | null> {
+    return updateCellAction(snapshot, applicationKey, column, value)
+  }
+
+  async addColumn(
+    snapshot: TrackerSnapshot,
+    definition: ColumnDefinition
+  ): Promise<TrackerSnapshot | null> {
+    return addColumnAction(snapshot, definition)
+  }
+
+  async updateColumn(
+    snapshot: TrackerSnapshot,
+    columnKey: string,
+    patch: Partial<ColumnDefinition>
+  ): Promise<TrackerSnapshot | null> {
+    return updateColumnAction(snapshot, columnKey, patch)
+  }
+
+  async reorderColumn(
+    snapshot: TrackerSnapshot,
+    columnKey: string,
+    delta: number
+  ): Promise<TrackerSnapshot | null> {
+    return reorderColumnAction(snapshot, columnKey, delta)
+  }
+
+  async setColumnDeletedAt(
+    snapshot: TrackerSnapshot,
+    columnKey: string,
+    deletedAt: string | null
+  ): Promise<TrackerSnapshot> {
+    return setColumnDeletedAtAction(snapshot, columnKey, deletedAt)
+  }
+
+  async moveApplication(
+    snapshot: TrackerSnapshot,
+    applicationKey: string,
+    statusKey: string
+  ): Promise<TrackerSnapshot | null> {
+    return moveApplicationAction(snapshot, applicationKey, statusKey)
+  }
+
+  async deleteApplication(
+    snapshot: TrackerSnapshot,
+    applicationKey: string
+  ): Promise<TrackerSnapshot> {
+    return deleteApplicationAction(snapshot, applicationKey)
+  }
+
+  async restoreApplication(
+    snapshot: TrackerSnapshot,
+    applicationKey: string
+  ): Promise<TrackerSnapshot> {
+    return restoreApplicationAction(snapshot, applicationKey)
+  }
+
+  async purgeExpiredTrash(
+    snapshot: TrackerSnapshot,
+    now?: Date
+  ): Promise<TrackerSnapshot> {
+    return purgeExpiredTrashAction(snapshot, now)
+  }
+
+  async importGuest(snapshot: TrackerSnapshot): Promise<TrackerSnapshot | null> {
+    return importGuestAction(snapshot)
+  }
+
+  async save(snapshot: TrackerSnapshot): Promise<TrackerSnapshot> {
+    return saveSnapshotAction(snapshot)
+  }
+
+  async clearCache(): Promise<void> {
+    return clearCacheAction()
+  }
+
+  async deleteAccount(): Promise<void> {
+    return deleteAccountAction()
+  }
+}
+
+export const remoteStore = new RemoteStore()

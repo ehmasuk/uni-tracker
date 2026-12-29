@@ -19,6 +19,8 @@ export async function deleteAccountAction() {
     prisma.status.deleteMany({ where: { userId } }),
     prisma.column.deleteMany({ where: { userId } }),
     prisma.application.deleteMany({ where: { userId } }),
+    prisma.session.deleteMany({ where: { userId } }),
+    prisma.account.deleteMany({ where: { userId } }),
     prisma.user.delete({ where: { id: userId } }),
   ])
 

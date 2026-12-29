@@ -14,6 +14,7 @@ const POSITION_STEP = 1000
 
 export interface TrackerStore {
   load(): Promise<TrackerSnapshot>
+  save(snapshot: TrackerSnapshot): Promise<TrackerSnapshot>
   addApplication(
     snapshot: TrackerSnapshot,
     statusKey?: string

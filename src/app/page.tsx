@@ -26,6 +26,7 @@ export default async function Page() {
       banner={
         session?.user ? null : <GuestSignIn signInAction={signInWithGoogle} />
       }
+      session={session}
     />
   )
 }

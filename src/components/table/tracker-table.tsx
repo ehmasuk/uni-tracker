@@ -1002,7 +1002,7 @@ export function TrackerTable({
 
         <div className="relative">
           <div
-            className="tracker-scroll relative min-h-[520px] overflow-auto"
+            className="tracker-scroll relative h-[520px] overflow-auto"
             onScroll={(event) =>
               setScrolledX(event.currentTarget.scrollLeft > 0)
             }

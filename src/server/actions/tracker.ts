@@ -10,6 +10,7 @@ import type {
 } from "@/lib/types"
 import type { ColumnDefinition } from "@/lib/validation"
 import { LIMITS, validateCellValue, validateColumnDefinition } from "@/lib/validation"
+import { duplicateApplicationInSnapshot } from "@/lib/store/tracker-store"
 
 async function requireUser(): Promise<string> {
   return requireUserId()
@@ -146,6 +147,51 @@ export async function addApplicationAction(
     },
     application,
   }
+}
+
+export async function duplicateApplicationAction(
+  snapshot: TrackerSnapshot,
+  applicationKey: string
+): Promise<{ snapshot: TrackerSnapshot; application: Application } | null> {
+  const userId = await requireUser()
+
+  const result = duplicateApplicationInSnapshot(snapshot, applicationKey)
+  if (!result) return null
+
+  const { application, snapshot: nextSnapshot } = result
+  const originalPositions = new Map(
+    snapshot.applications.map((app) => [app.key, app.position])
+  )
+
+  const positionUpdates = nextSnapshot.applications
+    .filter(
+      (app) =>
+        originalPositions.has(app.key) &&
+        originalPositions.get(app.key) !== app.position
+    )
+    .map((app) =>
+      prisma.application.update({
+        where: { userId_key: { userId, key: app.key } },
+        data: { position: app.position },
+      })
+    )
+
+  await prisma.$transaction([
+    ...positionUpdates,
+    prisma.application.create({
+      data: {
+        key: application.key,
+        userId,
+        statusKey: application.statusKey,
+        position: application.position,
+        values: application.values,
+        updatedAt: new Date(application.updatedAt),
+        deletedAt: null,
+      },
+    }),
+  ])
+
+  return result
 }
 
 export async function updateCellAction(

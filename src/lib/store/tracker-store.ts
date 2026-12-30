@@ -19,6 +19,10 @@ export interface TrackerStore {
     snapshot: TrackerSnapshot,
     statusKey?: string
   ): Promise<{ snapshot: TrackerSnapshot; application: Application }>
+  duplicateApplication(
+    snapshot: TrackerSnapshot,
+    applicationKey: string
+  ): Promise<{ snapshot: TrackerSnapshot; application: Application } | null>
   updateCell(
     snapshot: TrackerSnapshot,
     applicationKey: string,
@@ -132,6 +136,60 @@ export function addApplicationToSnapshot(
 
   return {
     snapshot: { ...snapshot, applications: [...snapshot.applications, application] },
+    application,
+  }
+}
+
+export function duplicateApplicationInSnapshot(
+  snapshot: TrackerSnapshot,
+  applicationKey: string,
+  now = new Date()
+): { snapshot: TrackerSnapshot; application: Application } | null {
+  if (snapshot.applications.length >= LIMITS.APPLICATIONS) return null
+
+  const source = snapshot.applications.find((app) => app.key === applicationKey)
+  if (!source || source.deletedAt) return null
+
+  const statusAvailable = snapshot.statuses.some(
+    (status) => status.key === source.statusKey && !status.deletedAt
+  )
+  if (!statusAvailable) return null
+
+  const duplicateBase: Application = {
+    key: crypto.randomUUID(),
+    statusKey: source.statusKey,
+    position: source.position,
+    values: { ...source.values },
+    updatedAt: now.toISOString(),
+    deletedAt: null,
+  }
+
+  const siblings = snapshot.applications
+    .filter((app) => app.statusKey === source.statusKey)
+    .sort((a, b) => a.position - b.position)
+  const sourceIndex = siblings.findIndex((app) => app.key === source.key)
+  siblings.splice(sourceIndex + 1, 0, duplicateBase)
+
+  const positions = new Map(
+    siblings.map((app, index) => [app.key, (index + 1) * POSITION_STEP])
+  )
+  const application: Application = {
+    ...duplicateBase,
+    position: positions.get(duplicateBase.key)!,
+  }
+
+  const applications = [
+    ...snapshot.applications.map((app) => {
+      const position = positions.get(app.key)
+      return position === undefined || position === app.position
+        ? app
+        : { ...app, position }
+    }),
+    application,
+  ]
+
+  return {
+    snapshot: { ...snapshot, applications },
     application,
   }
 }

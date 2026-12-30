@@ -156,6 +156,43 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
     }
   }, [snapshot, store, userId])
 
+  const handleDuplicate = React.useCallback(
+    async (applicationKey: string) => {
+      if (isReadOnly) {
+        toast("You are offline — edits are read-only")
+        return
+      }
+      try {
+        const result = await store.duplicateApplication(snapshot, applicationKey)
+        if (!result) {
+          toast("Could not duplicate application")
+          return
+        }
+        setSnapshot(result.snapshot)
+        if (userId) {
+          userCache.set(userId, result.snapshot)
+        }
+        toast("Application duplicated", {
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void store
+                .deleteApplication(result.snapshot, result.application.key)
+                .then((next) => {
+                  setSnapshot(next)
+                  if (userId) userCache.set(userId, next)
+                })
+                .catch(() => toast("Could not undo"))
+            },
+          },
+        })
+      } catch {
+        toast("Could not duplicate application")
+      }
+    },
+    [snapshot, store, userId, isReadOnly]
+  )
+
   const handleCellChange = React.useCallback(
     async (
       applicationKey: string,
@@ -240,15 +277,17 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
   )
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <>
       <TrackerTable
         snapshot={snapshot}
         authControls={authControls}
+        banner={banner}
         onAdd={(statusKey) => void handleAdd(statusKey)}
         onCellChange={(applicationKey, column, value) =>
           handleCellChange(applicationKey, column, value)
         }
         onDelete={(applicationKey) => void handleDelete(applicationKey)}
+        onDuplicate={(applicationKey) => void handleDuplicate(applicationKey)}
         onOpenStatuses={() => setStatusesOpen(true)}
         onOpenColumns={() => setColumnsOpen(true)}
         filters={filters}
@@ -256,11 +295,6 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
         onClearFilters={handleClearFilters}
         onMove={(applicationKey, statusKey) => handleMove(applicationKey, statusKey)}
       />
-      {banner ? (
-        <div className="px-4 pb-3">
-          <div className="mx-auto max-w-2xl">{banner}</div>
-        </div>
-      ) : null}
       <StatusManager
         open={statusesOpen}
         onOpenChange={setStatusesOpen}
@@ -273,6 +307,6 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
         snapshot={snapshot}
         onChange={(next) => void handleSnapshotChange(next)}
       />
-    </div>
+    </>
   )
 }

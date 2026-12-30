@@ -7,6 +7,7 @@ import {
 import {
   addApplicationToSnapshot,
   addColumnToSnapshot,
+  duplicateApplicationInSnapshot,
   moveApplicationInSnapshot,
   reorderColumnInSnapshot,
   updateCellInSnapshot,
@@ -109,6 +110,16 @@ export class LocalStore implements TrackerStore {
   async addApplication(snapshot: TrackerSnapshot, statusKey?: string) {
     const result = addApplicationToSnapshot(snapshot, statusKey)
     if (!result) throw new StorageError("Cannot add application")
+    writeSnapshot(result.snapshot)
+    return result
+  }
+
+  async duplicateApplication(
+    snapshot: TrackerSnapshot,
+    applicationKey: string
+  ) {
+    const result = duplicateApplicationInSnapshot(snapshot, applicationKey)
+    if (!result) return null
     writeSnapshot(result.snapshot)
     return result
   }

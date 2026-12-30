@@ -1,8 +1,21 @@
 "use client"
 
 import * as React from "react"
+import { format, isValid } from "date-fns"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowUpDownIcon,
+  BellIcon,
+  Cancel01Icon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  Copy01Icon,
+  GraduationCapIcon,
+  Search01Icon,
+  Tick02Icon,
+  UserIcon,
+} from "@hugeicons/core-free-icons"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -10,8 +23,8 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
-  DropdownMenuLabel,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -31,6 +44,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
+import { DatePicker } from "@/components/ui/date-picker"
+import { cn } from "cn"
 import type {
   Application,
   CellValue,
@@ -45,8 +60,62 @@ import {
   type FilterState,
 } from "@/lib/table-filters"
 import { isHttpUrl } from "@/lib/validation"
-import { format } from "date-fns"
-import { DatePicker } from "@/components/ui/date-picker"
+
+const TOOLBAR_BUTTON_CLASS =
+  "h-8 gap-1.5 rounded-lg border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-none hover:bg-slate-50 hover:text-slate-900"
+
+const DATE_COLUMN_KEYS = new Set([
+  "start-date",
+  "end-date",
+  "applied-date",
+  "class-start",
+])
+
+const STATUS_BADGE_STYLES: Record<string, { badge: string; dot: string }> = {
+  enlisted: { badge: "bg-blue-50 text-blue-700", dot: "bg-blue-500" },
+  eligible: { badge: "bg-cyan-50 text-cyan-700", dot: "bg-cyan-500" },
+  "not-eligible": { badge: "bg-red-50 text-red-700", dot: "bg-red-500" },
+  "will-apply": { badge: "bg-amber-50 text-amber-700", dot: "bg-amber-500" },
+  applied: { badge: "bg-violet-50 text-violet-700", dot: "bg-violet-500" },
+  accepted: { badge: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
+  rejected: { badge: "bg-rose-50 text-rose-700", dot: "bg-rose-500" },
+  skipped: { badge: "bg-slate-100 text-slate-600", dot: "bg-slate-400" },
+}
+
+function badgeStyleFor(status: Status | undefined) {
+  const known = status ? STATUS_BADGE_STYLES[status.key] : undefined
+  if (known) return { ...known, custom: false }
+  return {
+    badge: "bg-slate-100 text-slate-700",
+    dot: "",
+    custom: true,
+  }
+}
+
+function parseDateValue(value: string): Date | null {
+  if (!value) return null
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(value)
+  return isValid(date) ? date : null
+}
+
+function formatDateDisplay(value: string): string {
+  const date = parseDateValue(value)
+  return date ? format(date, "MMMM do, yyyy") : value
+}
+
+function formatUpdatedLabel(timestamp: number, reference: number): string {
+  if (!timestamp) return "just now"
+  const minutes = Math.floor(Math.max(0, reference - timestamp) / 60_000)
+  if (minutes < 1) return "just now"
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} ${hours === 1 ? "hr" : "hrs"} ago`
+  const days = Math.floor(hours / 24)
+  return `${days} ${days === 1 ? "day" : "days"} ago`
+}
 
 type MoveToMenuProps = {
   currentStatus: Status | undefined
@@ -55,28 +124,39 @@ type MoveToMenuProps = {
 }
 
 function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
+  const badge = badgeStyleFor(currentStatus)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="xs"
             aria-label="Status"
-            className="max-w-48 gap-1.5"
+            className={cn(
+              "group/status inline-flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500/30",
+              badge.badge
+            )}
           >
             <span
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: currentStatus?.color ?? "#64748b" }}
+              className={cn("size-1.5 shrink-0 rounded-full", badge.dot)}
+              style={
+                badge.custom
+                  ? { backgroundColor: currentStatus?.color ?? "#64748b" }
+                  : undefined
+              }
             />
             <span className="truncate">{currentStatus?.name ?? "Status"}</span>
-          </Button>
+            <HugeiconsIcon
+              icon={ChevronDownIcon}
+              strokeWidth={2}
+              className="size-3 shrink-0 opacity-50 transition-opacity group-hover/status:opacity-100"
+            />
+          </button>
         }
       />
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent align="start" className="w-52">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Status</DropdownMenuLabel>
+          <DropdownMenuLabel>Move to</DropdownMenuLabel>
           {statuses.map((status) => (
             <DropdownMenuItem
               key={status.key}
@@ -85,12 +165,16 @@ function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
               }}
             >
               <span
-                className="size-2.5 rounded-full"
+                className="size-2 rounded-full"
                 style={{ backgroundColor: status.color }}
               />
               <span className="flex-1 truncate">{status.name}</span>
               {status.key === currentStatus?.key ? (
-                <span aria-hidden="true">✓</span>
+                <HugeiconsIcon
+                  icon={Tick02Icon}
+                  strokeWidth={2}
+                  className="size-3.5 text-slate-400"
+                />
               ) : null}
             </DropdownMenuItem>
           ))}
@@ -116,21 +200,41 @@ function FilterMenu({ label, options, selected, onChange }: FilterMenuProps) {
     )
   }
 
+  const active = selected.length > 0
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button type="button" size="sm" variant="outline" className="gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className={cn(
+              TOOLBAR_BUTTON_CLASS,
+              active && "border-indigo-200 bg-indigo-50/60 text-indigo-700 hover:bg-indigo-50"
+            )}
+          >
             {label}
-            {selected.length > 0 ? (
-              <Badge variant="secondary">{selected.length}</Badge>
+            {active ? (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-100 px-1 text-[10px] font-semibold text-indigo-700">
+                {selected.length}
+              </span>
             ) : null}
+            <HugeiconsIcon
+              icon={ChevronDownIcon}
+              strokeWidth={2}
+              className={cn(
+                "size-3.5",
+                active ? "text-indigo-400" : "text-slate-400"
+              )}
+            />
           </Button>
         }
       />
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent align="start" className="w-52">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{label}</DropdownMenuLabel>
+          <DropdownMenuLabel>Filter by {label.toLowerCase()}</DropdownMenuLabel>
           {options.map((option) => (
             <DropdownMenuCheckboxItem
               key={option.value}
@@ -141,9 +245,47 @@ function FilterMenu({ label, options, selected, onChange }: FilterMenuProps) {
             </DropdownMenuCheckboxItem>
           ))}
           {options.length === 0 ? (
-            <DropdownMenuLabel>No options</DropdownMenuLabel>
+            <div className="px-2.5 py-1.5 text-xs text-slate-400">No options</div>
           ) : null}
         </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function GuestProfileMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            className="flex h-8 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-2 pl-1 text-xs font-medium text-slate-700 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+          >
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+              <HugeiconsIcon
+                icon={UserIcon}
+                strokeWidth={2}
+                className="size-3.5"
+              />
+            </span>
+            <span className="hidden sm:inline">Guest</span>
+            <HugeiconsIcon
+              icon={ChevronDownIcon}
+              strokeWidth={2}
+              className="size-3.5 text-slate-400"
+            />
+          </button>
+        }
+      />
+      <DropdownMenuContent align="end" className="w-60">
+        <div className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-slate-700">
+          Guest session
+        </div>
+        <div className="px-2.5 pb-1.5 text-xs leading-relaxed text-slate-500">
+          Your applications are saved in this browser. Sign in to keep them
+          safe across devices.
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -157,15 +299,19 @@ type EditableCellProps = {
 }
 
 function columnWidthClass(column: TrackerColumn): string {
-  if (column.key === "university") return "min-w-[200px]"
-  if (column.key === "start-date" || column.key === "end-date" || column.key === "applied-date" || column.key === "class-start") {
-    return "min-w-[150px] sm:min-w-[165px] whitespace-nowrap"
+  if (column.key === "university") return "min-w-[220px]"
+  if (DATE_COLUMN_KEYS.has(column.key) || column.type === "date") {
+    return "min-w-[165px] whitespace-nowrap"
   }
-  if (column.type === "long text" || column.type === "link" || column.key === "contact") {
+  if (
+    column.type === "long text" ||
+    column.type === "link" ||
+    column.key === "contact"
+  ) {
     return "min-w-[220px]"
   }
-  if (column.type === "checkbox" || column.type === "number" || column.type === "date") {
-    return "min-w-[140px]"
+  if (column.type === "checkbox" || column.type === "number") {
+    return "min-w-[130px]"
   }
   return "min-w-[150px]"
 }
@@ -193,7 +339,7 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
     return (
       <div
         aria-disabled="true"
-        className="flex min-h-8 w-full items-center truncate rounded-md px-1 text-sm text-muted-foreground/50"
+        className="flex min-h-8 w-full items-center rounded-md px-1.5 text-[13px] text-slate-300"
       >
         —
       </div>
@@ -217,6 +363,7 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
     const items = Object.fromEntries(
       options.map((option) => [option, option === "" ? "—" : option])
     )
+    const isEmpty = value === undefined || value === ""
     return (
       <Select
         items={items}
@@ -225,12 +372,20 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
           if (typeof next === "string") void commit(next)
         }}
       >
-        <SelectTrigger size="sm" className="w-full" aria-label={column.name}>
-          <SelectValue />
+        <SelectTrigger
+          size="sm"
+          className="h-8 w-full rounded-md border-transparent bg-transparent px-1.5 text-[13px] font-normal text-slate-700 shadow-none hover:bg-slate-100/70 focus-visible:border-transparent focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500/30 [&_svg]:text-slate-400"
+          aria-label={column.name}
+        >
+          <SelectValue className={cn(isEmpty && "text-slate-300")} />
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
-            <SelectItem key={option} value={option}>
+            <SelectItem
+              key={option}
+              value={option}
+              className={cn(option === "" && "text-slate-400")}
+            >
               {option === "" ? "—" : option}
             </SelectItem>
           ))}
@@ -260,12 +415,12 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
     }
 
     if (column.type === "long text") {
-      return <Textarea {...commonProps} className="min-h-16 w-full" />
+      return <Textarea {...commonProps} className="min-h-16 w-full text-[13px]" />
     }
     if (column.type === "date") {
       return (
         <DatePicker
-          selected={typeof value === "string" ? new Date(value) : null}
+          selected={parseDateValue(typeof value === "string" ? value : "")}
           onSelect={(next) => commit(next ? format(next, "yyyy-MM-dd") : "")}
         />
       )
@@ -274,24 +429,28 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
       <Input
         {...commonProps}
         type={column.type === "number" ? "number" : "text"}
-        className="h-8 w-full"
+        className="h-8 w-full px-2 text-[13px] shadow-none"
       />
     )
   }
 
-  const display =
-    value === undefined || value === ""
-      ? "—"
-      : column.type === "date" && typeof value === "string"
-      ? format(new Date(value), "PPP")
+  const isEmpty = value === undefined || value === ""
+  const display = isEmpty
+    ? "—"
+    : column.type === "date" && typeof value === "string"
+      ? formatDateDisplay(value)
       : String(value)
-  const isSafeLink = column.type === "link" && isHttpUrl(display)
+  const isSafeLink = !isEmpty && column.type === "link" && isHttpUrl(display)
 
   return (
     <div
       role="button"
       tabIndex={0}
-      className="flex min-h-8 w-full cursor-text items-center truncate rounded-md px-1 text-sm hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+      title={isEmpty ? undefined : display}
+      className={cn(
+        "flex min-h-8 w-full cursor-text items-center truncate rounded-md px-1.5 text-[13px] text-slate-700 outline-none transition-colors hover:bg-slate-100/70 focus-visible:ring-2 focus-visible:ring-indigo-500/30",
+        isEmpty && "text-slate-300"
+      )}
       onClick={() => setEditing(true)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -305,7 +464,7 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
           href={display}
           target="_blank"
           rel="noopener noreferrer"
-          className="truncate text-primary underline"
+          className="truncate text-indigo-600 underline decoration-indigo-200 underline-offset-2 hover:decoration-indigo-400"
           onClick={(event) => event.stopPropagation()}
         >
           {display}
@@ -320,6 +479,7 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
 export type TrackerTableProps = {
   snapshot: TrackerSnapshot
   authControls: React.ReactNode
+  banner?: React.ReactNode
   onAdd: (statusKey?: string) => void
   onCellChange: (
     applicationKey: string,
@@ -327,6 +487,7 @@ export type TrackerTableProps = {
     value: CellValue
   ) => boolean | Promise<boolean>
   onDelete: (applicationKey: string) => void
+  onDuplicate: (applicationKey: string) => void
   onOpenStatuses: () => void
   onOpenColumns: () => void
   filters: FilterState
@@ -338,9 +499,11 @@ export type TrackerTableProps = {
 export function TrackerTable({
   snapshot,
   authControls,
+  banner,
   onAdd,
   onCellChange,
   onDelete,
+  onDuplicate,
   onOpenStatuses,
   onOpenColumns,
   filters,
@@ -349,6 +512,29 @@ export function TrackerTable({
   onMove,
 }: TrackerTableProps) {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set())
+  const [scrolledX, setScrolledX] = React.useState(false)
+  const [now, setNow] = React.useState(() => Date.now())
+  const searchRef = React.useRef<HTMLInputElement>(null)
+
+  React.useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault()
+        searchRef.current?.focus()
+        searchRef.current?.select()
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [])
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const statuses = React.useMemo(
     () =>
@@ -374,7 +560,49 @@ export function TrackerTable({
   )
   const filterChoices = React.useMemo(() => filterOptions(snapshot), [snapshot])
   const filtersActive = hasActiveFilters(filters)
-  const deletedCount = snapshot.applications.length - activeApplications.length
+
+  const statusCounts = React.useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const app of activeApplications) {
+      counts[app.statusKey] = (counts[app.statusKey] ?? 0) + 1
+    }
+    return counts
+  }, [activeApplications])
+
+  const headerStatuses = React.useMemo(() => {
+    const picked: Status[] = []
+    for (const key of ["enlisted", "applied"]) {
+      const status = statuses.find((item) => item.key === key)
+      if (status) picked.push(status)
+    }
+    for (const status of statuses) {
+      if (picked.length >= 2) break
+      if (!picked.some((item) => item.key === status.key)) picked.push(status)
+    }
+    return picked.slice(0, 2)
+  }, [statuses])
+
+  const groups = React.useMemo(
+    () =>
+      statuses
+        .map((status) => ({
+          status,
+          rows: visibleApplications
+            .filter((app) => app.statusKey === status.key)
+            .sort((a, b) => a.position - b.position),
+        }))
+        .filter((group) => group.rows.length > 0),
+    [statuses, visibleApplications]
+  )
+
+  const lastUpdatedAt = React.useMemo(() => {
+    let latest = 0
+    for (const app of activeApplications) {
+      const time = Date.parse(app.updatedAt)
+      if (Number.isFinite(time) && time > latest) latest = time
+    }
+    return latest
+  }, [activeApplications])
 
   function toggleStatus(key: string) {
     setCollapsed((previous) => {
@@ -385,52 +613,65 @@ export function TrackerTable({
     })
   }
 
+  const stickyFirstColumnClass = cn(
+    "sticky left-0 z-10 border-r border-slate-100 bg-white group-hover:bg-slate-50",
+    scrolledX &&
+      "border-slate-200/80 shadow-[6px_0_12px_-6px_rgba(15,23,42,0.12)]"
+  )
+
   function renderStatusGroup(status: Status, rows: Application[]) {
     const isCollapsed = collapsed.has(status.key)
     return (
       <React.Fragment key={status.key}>
-        <TableRow className="bg-muted/50">
+        <TableRow className="border-0 bg-slate-50/60 hover:bg-slate-50/60">
           <TableCell
             colSpan={columns.length + 2}
-            className="border-b py-1.5 font-medium"
+            className="border-b border-slate-200/70 bg-slate-50/60 px-0 py-0"
           >
-            <div className="flex items-center gap-2">
+            <div className="sticky left-0 flex w-fit items-center gap-2 py-2 pr-4 pl-5">
               <button
                 type="button"
-                className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-muted"
+                className="inline-flex items-center gap-1.5 rounded-md text-xs font-semibold text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
                 aria-expanded={!isCollapsed}
                 onClick={() => toggleStatus(status.key)}
               >
-                <span aria-hidden="true">{isCollapsed ? "▸" : "▾"}</span>
-                <span
-                  className="size-2.5 rounded-full"
-                  style={{ backgroundColor: status.color }}
+                <HugeiconsIcon
+                  icon={ChevronDownIcon}
+                  strokeWidth={2}
+                  className={cn(
+                    "size-3.5 text-slate-400 transition-transform duration-150",
+                    isCollapsed && "-rotate-90"
+                  )}
                 />
                 <span>{status.name}</span>
-                <span className="text-xs text-muted-foreground">({rows.length})</span>
+                <span className="font-normal text-slate-400">
+                  ({rows.length})
+                </span>
               </button>
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="xs"
                 onClick={() => onAdd(status.key)}
+                className="inline-flex h-6 items-center rounded-full border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-600 shadow-xs transition-colors outline-none hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500/30"
               >
                 + Add
-              </Button>
+              </button>
             </div>
           </TableCell>
         </TableRow>
         {!isCollapsed
           ? rows.map((app) => (
-              <TableRow key={app.key}>
+              <TableRow
+                key={app.key}
+                className="group border-0 transition-colors hover:bg-slate-50/70"
+              >
                 {columns.map((column, index) => (
                   <React.Fragment key={column.key}>
                     <TableCell
-                      className={
-                        index === 0
-                          ? `sticky left-0 z-10 bg-background ${columnWidthClass(column)}`
-                          : columnWidthClass(column)
-                      }
+                      className={cn(
+                        "border-b border-slate-100 px-4 py-3.5 align-middle",
+                        columnWidthClass(column),
+                        index === 0 && stickyFirstColumnClass
+                      )}
                     >
                       <EditableCell
                         column={column}
@@ -443,9 +684,11 @@ export function TrackerTable({
                       />
                     </TableCell>
                     {index === 0 ? (
-                      <TableCell className="min-w-[150px]">
+                      <TableCell className="min-w-[150px] border-b border-slate-100 px-4 py-3.5 align-middle">
                         <MoveToMenu
-                          currentStatus={statuses.find((s) => s.key === app.statusKey)}
+                          currentStatus={statuses.find(
+                            (item) => item.key === app.statusKey
+                          )}
                           statuses={statuses}
                           onMove={(nextStatusKey) =>
                             void onMove(app.key, nextStatusKey)
@@ -455,16 +698,39 @@ export function TrackerTable({
                     ) : null}
                   </React.Fragment>
                 ))}
-                <TableCell className="w-10 text-right">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Delete ${app.values.university || "application"}`}
-                    onClick={() => onDelete(app.key)}
-                  >
-                    ×
-                  </Button>
+                <TableCell className="w-[72px] border-b border-slate-100 py-3.5 pr-3 pl-1 text-right align-middle">
+                  <div className="flex items-center justify-end gap-0.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Duplicate ${app.values.university || "application"}`}
+                      title="Duplicate application"
+                      onClick={() => onDuplicate(app.key)}
+                      className="rounded-md text-slate-300 hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      <HugeiconsIcon
+                        icon={Copy01Icon}
+                        strokeWidth={1.8}
+                        className="size-3.5"
+                      />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Delete ${app.values.university || "application"}`}
+                      title="Delete application"
+                      onClick={() => onDelete(app.key)}
+                      className="rounded-md text-slate-300 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <HugeiconsIcon
+                        icon={Cancel01Icon}
+                        strokeWidth={2}
+                        className="size-3.5"
+                      />
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))
@@ -474,89 +740,295 @@ export function TrackerTable({
   }
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-background px-4 py-2">
-        <span className="font-medium">uni-tracker</span>
-        <Input
-          value={filters.search}
-          onChange={(event) =>
-            onFiltersChange({ ...filters, search: event.target.value })
-          }
-          placeholder="Search applications"
-          aria-label="Search applications"
-          className="h-8 w-44 sm:w-56"
-        />
-        <FilterMenu
-          label="Status"
-          options={filterChoices.statuses.map((status) => ({
-            value: status.key,
-            label: status.name,
-          }))}
-          selected={filters.statuses}
-          onChange={(statuses) => onFiltersChange({ ...filters, statuses })}
-        />
-        <FilterMenu
-          label="Type"
-          options={filterChoices.types.map((value) => ({ value, label: value }))}
-          selected={filters.types}
-          onChange={(types) => onFiltersChange({ ...filters, types })}
-        />
-        <FilterMenu
-          label="Priority"
-          options={filterChoices.priorities.map((value) => ({ value, label: value }))}
-          selected={filters.priorities}
-          onChange={(priorities) => onFiltersChange({ ...filters, priorities })}
-        />
-        {filtersActive ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onClearFilters}>
-            Clear
-          </Button>
-        ) : null}
-        <Button type="button" size="sm" onClick={() => onAdd()}>
-          New application
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onOpenColumns}>
-          Columns
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onOpenStatuses}>
-          Statuses
-        </Button>
-        <div className="ml-auto flex min-w-0 max-w-xl items-center">{authControls}</div>
-      </header>
+    <div className="flex min-h-svh flex-col bg-[#F4F5F7] px-4 sm:px-6">
+      <div className="mx-auto my-6 w-full max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <header className="flex h-14 items-center justify-between gap-4 border-b border-slate-200/80 px-5">
+          <div className="flex min-w-0 flex-none items-center gap-2 sm:flex-1">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <HugeiconsIcon
+                icon={GraduationCapIcon}
+                strokeWidth={2}
+                className="size-4"
+              />
+            </span>
+            <span className="hidden truncate text-[15px] font-semibold tracking-tight text-slate-900 sm:inline">
+              uni-tracker
+            </span>
+            <HugeiconsIcon
+              icon={ChevronRightIcon}
+              strokeWidth={2}
+              className="hidden size-3.5 shrink-0 text-slate-300 sm:block"
+            />
+            <span className="hidden shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600 sm:inline-flex">
+              Applications
+            </span>
+          </div>
 
-      <div className="min-h-0 flex-1 overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {columns.map((column, index) => (
-                <React.Fragment key={column.key}>
-                  <TableHead
-                    className={
-                      index === 0
-                        ? `sticky left-0 z-10 bg-muted ${columnWidthClass(column)}`
-                        : columnWidthClass(column)
-                    }
-                  >
-                    {column.name}
-                  </TableHead>
-                  {index === 0 ? (
-                    <TableHead className="min-w-[150px]">Status</TableHead>
-                  ) : null}
-                </React.Fragment>
+          <div className="flex min-w-0 flex-1 justify-center">
+            <div className="relative w-full max-w-sm">
+              <HugeiconsIcon
+                icon={Search01Icon}
+                strokeWidth={2}
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400"
+              />
+              <Input
+                ref={searchRef}
+                value={filters.search}
+                onChange={(event) =>
+                  onFiltersChange({ ...filters, search: event.target.value })
+                }
+                placeholder="Search applications..."
+                aria-label="Search applications"
+                className="h-8 w-full rounded-lg border-slate-200 bg-slate-50 pr-12 pl-8 text-sm text-slate-700 shadow-none transition-colors placeholder:text-slate-400 focus-visible:border-slate-300 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500/15"
+              />
+              <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[10px] leading-none font-medium text-slate-400 select-none sm:inline-flex">
+                ⌘K
+              </kbd>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-none items-center justify-end gap-2 sm:flex-1">
+            <div className="hidden items-center gap-1.5 lg:flex">
+              {headerStatuses.map((status) => (
+                <span
+                  key={status.key}
+                  className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-slate-600"
+                >
+                  {status.name}: {statusCounts[status.key] ?? 0}
+                </span>
               ))}
-              <TableHead className="w-10" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {statuses.map((status) => {
-              const rows = visibleApplications
-                .filter((app) => app.statusKey === status.key)
-                .sort((a, b) => a.position - b.position)
-              if (rows.length === 0) return null
-              return renderStatusGroup(status, rows)
-            })}
-          </TableBody>
-        </Table>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Notifications"
+                    className="rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <HugeiconsIcon
+                      icon={BellIcon}
+                      strokeWidth={1.8}
+                      className="size-4"
+                    />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-64">
+                <div className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-slate-700">
+                  Notifications
+                </div>
+                <div className="px-2.5 pb-1.5 text-xs text-slate-500">
+                  You&apos;re all caught up.
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {authControls ?? <GuestProfileMenu />}
+          </div>
+        </header>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterMenu
+              label="Status"
+              options={filterChoices.statuses.map((status) => ({
+                value: status.key,
+                label: status.name,
+              }))}
+              selected={filters.statuses}
+              onChange={(nextStatuses) =>
+                onFiltersChange({ ...filters, statuses: nextStatuses })
+              }
+            />
+            <FilterMenu
+              label="Type"
+              options={filterChoices.types.map((value) => ({
+                value,
+                label: value,
+              }))}
+              selected={filters.types}
+              onChange={(types) => onFiltersChange({ ...filters, types })}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-haspopup="dialog"
+              onClick={onOpenColumns}
+              className={TOOLBAR_BUTTON_CLASS}
+            >
+              Columns
+              <HugeiconsIcon
+                icon={ChevronDownIcon}
+                strokeWidth={2}
+                className="size-3.5 text-slate-400"
+              />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-haspopup="dialog"
+              onClick={onOpenStatuses}
+              className={TOOLBAR_BUTTON_CLASS}
+            >
+              Statuses
+              <HugeiconsIcon
+                icon={ChevronDownIcon}
+                strokeWidth={2}
+                className="size-3.5 text-slate-400"
+              />
+            </Button>
+            {filtersActive ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={onClearFilters}
+                className="h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              >
+                <HugeiconsIcon
+                  icon={Cancel01Icon}
+                  strokeWidth={2}
+                  className="size-3.5"
+                />
+                Clear
+              </Button>
+            ) : null}
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => onAdd()}
+            className="h-8 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
+          >
+            + New application
+          </Button>
+        </div>
+
+        <div className="relative">
+          <div
+            className="tracker-scroll relative h-[520px] overflow-auto"
+            onScroll={(event) =>
+              setScrolledX(event.currentTarget.scrollLeft > 0)
+            }
+          >
+            <Table
+              containerClassName="relative w-full"
+              className="w-max min-w-full border-separate border-spacing-0 text-[13px]"
+            >
+              <TableHeader className="sticky top-0 z-20 border-b border-slate-200 bg-white">
+                <TableRow className="border-0 bg-white hover:bg-white">
+                  {columns.map((column, index) => (
+                    <React.Fragment key={column.key}>
+                      <TableHead
+                        className={cn(
+                          "sticky top-0 h-10 border-b border-slate-200 bg-white px-4 text-[12px] font-medium text-slate-500",
+                          columnWidthClass(column),
+                          index === 0
+                            ? cn(
+                                "left-0 z-30 border-r border-slate-200/70",
+                                scrolledX &&
+                                  "shadow-[6px_0_12px_-6px_rgba(15,23,42,0.12)]"
+                              )
+                            : "z-20"
+                        )}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          {column.name}
+                          <HugeiconsIcon
+                            icon={ArrowUpDownIcon}
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                            className="size-3 text-slate-300"
+                          />
+                        </span>
+                      </TableHead>
+                      {index === 0 ? (
+                        <TableHead className="sticky top-0 z-20 h-10 min-w-[150px] border-b border-slate-200 bg-white px-4 text-[12px] font-medium text-slate-500">
+                          <span className="inline-flex items-center gap-1.5">
+                            Status
+                            <HugeiconsIcon
+                              icon={ArrowUpDownIcon}
+                              strokeWidth={1.8}
+                              aria-hidden="true"
+                              className="size-3 text-slate-300"
+                            />
+                          </span>
+                        </TableHead>
+                      ) : null}
+                    </React.Fragment>
+                  ))}
+                  <TableHead className="sticky top-0 z-20 h-10 w-[72px] border-b border-slate-200 bg-white px-0">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {groups.map(({ status, rows }) =>
+                  renderStatusGroup(status, rows)
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          {groups.length === 0 ? (
+            <div className="pointer-events-none absolute inset-x-0 top-10 bottom-0 flex items-center justify-center px-6">
+              <div className="pointer-events-auto flex max-w-xs flex-col items-center gap-1 text-center">
+                {activeApplications.length === 0 ? (
+                  <>
+                    <p className="text-sm font-medium text-slate-700">
+                      No applications yet
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Add your first university application to start tracking.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => onAdd()}
+                      className="mt-3 h-8 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
+                    >
+                      + New application
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-medium text-slate-700">
+                      No matching applications
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Try a different search or clear the active filters.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={onClearFilters}
+                      className="mt-3 h-8 rounded-lg border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      Clear filters
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-5 py-2.5 text-xs text-slate-500">
+          <span>
+            {activeApplications.length}{" "}
+            {activeApplications.length === 1 ? "application" : "applications"}{" "}
+            total
+            <span className="mx-1.5 text-slate-300">•</span>
+            Updated {formatUpdatedLabel(lastUpdatedAt, now)}
+          </span>
+          {banner}
+        </footer>
       </div>
     </div>
   )

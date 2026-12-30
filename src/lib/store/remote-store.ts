@@ -11,6 +11,7 @@ import {
   clearCacheAction,
   deleteAccountAction,
   deleteApplicationAction,
+  duplicateApplicationAction,
   getSnapshotAction,
   importGuestAction,
   moveApplicationAction,
@@ -37,6 +38,13 @@ export class RemoteStore implements TrackerStore {
     const result = await addApplicationAction(snapshot, statusKey)
     if (!result) throw new Error("Cannot add application")
     return result
+  }
+
+  async duplicateApplication(
+    snapshot: TrackerSnapshot,
+    applicationKey: string
+  ): Promise<{ snapshot: TrackerSnapshot; application: Application } | null> {
+    return duplicateApplicationAction(snapshot, applicationKey)
   }
 
   async updateCell(

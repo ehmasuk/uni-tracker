@@ -4,28 +4,24 @@ export type FilterState = {
   search: string
   statuses: string[]
   types: string[]
-  priorities: string[]
 }
 
 export const EMPTY_FILTERS: FilterState = {
   search: "",
   statuses: [],
   types: [],
-  priorities: [],
 }
 
 export type FilterOptions = {
   statuses: { key: string; name: string }[]
   types: string[]
-  priorities: string[]
 }
 
 export function hasActiveFilters(filters: FilterState): boolean {
   return (
     filters.search.trim().length > 0 ||
     filters.statuses.length > 0 ||
-    filters.types.length > 0 ||
-    filters.priorities.length > 0
+    filters.types.length > 0
   )
 }
 
@@ -55,14 +51,10 @@ export function filterOptions(snapshot: TrackerSnapshot): FilterOptions {
   const typeColumn = snapshot.columns.find(
     (column) => column.key === "type" && !column.deletedAt
   )
-  const priorityColumn = snapshot.columns.find(
-    (column) => column.key === "priority" && !column.deletedAt
-  )
 
   return {
     statuses,
     types: collectOptions(typeColumn?.options, snapshot.applications, "type"),
-    priorities: collectOptions(priorityColumn?.options, snapshot.applications, "priority"),
   }
 }
 
@@ -105,7 +97,6 @@ export function filterApplications(
       return false
     }
     if (!matchesSelection(app.values["type"], filters.types)) return false
-    if (!matchesSelection(app.values["priority"], filters.priorities)) return false
     return true
   })
 }

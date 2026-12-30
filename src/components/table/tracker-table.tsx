@@ -105,7 +105,7 @@ function parseDateValue(value: string): Date | null {
 
 function formatDateDisplay(value: string): string {
   const date = parseDateValue(value)
-  return date ? format(date, "MMMM do, yyyy") : value
+  return date ? format(date, "MMM do, yy") : value
 }
 
 function dateToneClass(columnKey: string, value: string): string | undefined {
@@ -700,7 +700,7 @@ export function TrackerTable({
   }
 
   const stickyFirstColumnClass = cn(
-    "sticky left-0 z-10 border-r border-l-[3px] border-r-slate-100 pl-[13px]",
+    "sticky left-0 z-10 border-l-[3px] pl-[13px]",
     scrolledX &&
       "border-r-slate-200/80 shadow-[6px_0_12px_-6px_rgba(15,23,42,0.12)]"
   )
@@ -771,7 +771,7 @@ export function TrackerTable({
                     <React.Fragment key={column.key}>
                       <TableCell
                         className={cn(
-                          "border-b border-slate-100 py-3.5 align-middle",
+                          "border-b border-r border-slate-100 py-3.5 align-middle",
                           columnWidthClass(column),
                           index === 0
                             ? cn(stickyFirstColumnClass, "pr-4")
@@ -796,7 +796,7 @@ export function TrackerTable({
                         />
                       </TableCell>
                       {index === 0 ? (
-                        <TableCell className="min-w-[150px] border-b border-slate-100 px-4 py-3.5 align-middle">
+                        <TableCell className="min-w-[150px] border-r border-b border-slate-100 px-4 py-3.5 align-middle">
                           <MoveToMenu
                             currentStatus={statuses.find(
                               (item) => item.key === app.statusKey
@@ -810,7 +810,7 @@ export function TrackerTable({
                       ) : null}
                     </React.Fragment>
                   ))}
-                  <TableCell className="w-[80px] border-b border-slate-100 px-2 py-3.5 text-right align-middle sm:w-[196px] sm:border-l sm:border-slate-200/70 sm:px-3">
+                  <TableCell className="w-[80px] border-b border-slate-100 px-2 py-3.5 text-right align-middle sm:w-[196px] sm:px-3">
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
                         type="button"
@@ -893,8 +893,14 @@ export function TrackerTable({
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-1 justify-center">
-            <div className="relative w-full max-w-sm">
+          <div className="flex min-w-0 flex-none items-center justify-end gap-2 sm:flex-1">
+            {authControls ?? <GuestProfileMenu />}
+          </div>
+        </header>
+
+        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1">
+            <div className="relative w-full sm:w-64">
               <HugeiconsIcon
                 icon={Search01Icon}
                 strokeWidth={2}
@@ -914,15 +920,6 @@ export function TrackerTable({
                 ⌘K
               </kbd>
             </div>
-          </div>
-
-          <div className="flex min-w-0 flex-none items-center justify-end gap-2 sm:flex-1">
-            {authControls ?? <GuestProfileMenu />}
-          </div>
-        </header>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
-          <div className="flex flex-wrap items-center gap-2">
             <FilterMenu
               label="Status"
               options={filterChoices.statuses.map((status) => ({
@@ -943,6 +940,25 @@ export function TrackerTable({
               selected={filters.types}
               onChange={(types) => onFiltersChange({ ...filters, types })}
             />
+            {filtersActive ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={onClearFilters}
+                className="h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              >
+                <HugeiconsIcon
+                  icon={Cancel01Icon}
+                  strokeWidth={2}
+                  className="size-3.5"
+                />
+                Clear
+              </Button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             <Button
               type="button"
               size="sm"
@@ -973,37 +989,20 @@ export function TrackerTable({
                 className="size-3.5 text-slate-400"
               />
             </Button>
-            {filtersActive ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={onClearFilters}
-                className="h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-              >
-                <HugeiconsIcon
-                  icon={Cancel01Icon}
-                  strokeWidth={2}
-                  className="size-3.5"
-                />
-                Clear
-              </Button>
-            ) : null}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => openCreateDialog()}
+              className="ml-auto h-8 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30 sm:ml-0"
+            >
+              + New application
+            </Button>
           </div>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => openCreateDialog()}
-            className="h-8 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
-          >
-            + New application
-          </Button>
         </div>
 
         <div className="relative">
           <div
-            className="tracker-scroll relative h-[520px] overflow-auto"
+            className="tracker-scroll relative min-h-[520px] overflow-auto"
             onScroll={(event) =>
               setScrolledX(event.currentTarget.scrollLeft > 0)
             }
@@ -1018,11 +1017,11 @@ export function TrackerTable({
                     <React.Fragment key={column.key}>
                       <TableHead
                         className={cn(
-                          "sticky top-0 h-10 border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500",
+                          "sticky top-0 h-10 border-r border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500",
                           columnWidthClass(column),
                           index === 0
                             ? cn(
-                                "left-0 z-30 border-r border-slate-200/70",
+                                "left-0 z-30",
                                 scrolledX &&
                                   "shadow-[6px_0_12px_-6px_rgba(15,23,42,0.12)]"
                               )
@@ -1040,7 +1039,7 @@ export function TrackerTable({
                         </span>
                       </TableHead>
                       {index === 0 ? (
-                        <TableHead className="sticky top-0 z-20 h-10 min-w-[150px] border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500">
+                        <TableHead className="sticky top-0 z-20 h-10 min-w-[150px] border-r border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500">
                           <span className="inline-flex items-center gap-1.5">
                             Status
                             <HugeiconsIcon
@@ -1054,7 +1053,7 @@ export function TrackerTable({
                       ) : null}
                     </React.Fragment>
                   ))}
-                  <TableHead className="sticky top-0 z-20 h-10 w-[80px] border-b border-slate-200 bg-white px-2 text-center text-[12px] font-medium text-slate-500 sm:w-[196px] sm:border-l sm:border-slate-200/70 sm:px-3">
+                  <TableHead className="sticky top-0 z-20 h-10 w-[80px] border-b border-slate-200 bg-white px-2 text-center text-[12px] font-medium text-slate-500 sm:w-[196px] sm:px-3">
                     Actions
                   </TableHead>
                 </TableRow>

@@ -43,7 +43,7 @@ export function DatePicker({
               className="size-3.5 shrink-0 text-slate-400"
               strokeWidth={1.8}
             />
-            {date ? format(date, "PPP") : <span>Pick a date</span>}
+            {date ? format(date, "MMM do, yy") : <span>Pick a date</span>}
           </Button>
         }
       />

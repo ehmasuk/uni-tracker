@@ -27,6 +27,7 @@ import {
   migrateLateArrivalAndDeferralToLongText,
   pruneRemovedDefaultStatuses,
   removePriorityColumn,
+  renameDefaultDateColumns,
 } from "@/lib/store/defaults"
 import type { TrackerStore } from "@/lib/store/tracker-store"
 
@@ -36,7 +37,9 @@ export class RemoteStore implements TrackerStore {
       migrateIeltsToLanguage(
         removePriorityColumn(
           migrateLateArrivalAndDeferralToLongText(
-            migrateApplyViaBothToVpd(await getSnapshotAction())
+            migrateApplyViaBothToVpd(
+              renameDefaultDateColumns(await getSnapshotAction())
+            )
           )
         )
       )

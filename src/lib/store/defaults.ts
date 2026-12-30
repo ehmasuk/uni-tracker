@@ -22,9 +22,9 @@ const DEFAULT_COLUMNS: TrackerColumn[] = [
   { key: "university", name: "University", type: "text", builtIn: true, options: [], statusKeys: [], position: 1000, deletedAt: null },
   { key: "subject", name: "Subject", type: "text", builtIn: true, options: [], statusKeys: [], position: 2000, deletedAt: null },
   { key: "city", name: "City", type: "text", builtIn: true, options: [], statusKeys: [], position: 3000, deletedAt: null },
-  { key: "start-date", name: "Start date", type: "date", builtIn: true, options: [], statusKeys: [], position: 4000, deletedAt: null },
-  { key: "end-date", name: "End date", type: "date", builtIn: true, options: [], statusKeys: [], position: 5000, deletedAt: null },
-  { key: "applied-date", name: "Applied date", type: "date", builtIn: true, options: [], statusKeys: [...DEFAULT_APPLIED_DATE_STATUS_KEYS], position: 6000, deletedAt: null },
+  { key: "start-date", name: "Application start", type: "date", builtIn: true, options: [], statusKeys: [], position: 4000, deletedAt: null },
+  { key: "end-date", name: "Application end", type: "date", builtIn: true, options: [], statusKeys: [], position: 5000, deletedAt: null },
+  { key: "applied-date", name: "Applied", type: "date", builtIn: true, options: [], statusKeys: [...DEFAULT_APPLIED_DATE_STATUS_KEYS], position: 6000, deletedAt: null },
   { key: "class-start", name: "Class start", type: "date", builtIn: true, options: [], statusKeys: [], position: 7000, deletedAt: null },
   { key: "type", name: "Type", type: "dropdown", builtIn: true, options: ["Restricted", "Non restricted"], statusKeys: [], position: 8000, deletedAt: null },
   { key: "semester-fee", name: "Semester fee", type: "number", builtIn: true, options: [], statusKeys: [], position: 10000, deletedAt: null },
@@ -124,6 +124,26 @@ export function migrateIeltsToLanguage(snapshot: TrackerSnapshot): TrackerSnapsh
         })
       : snapshot.applications,
   }
+}
+
+const RENAMED_DATE_COLUMNS: Record<string, { from: string; to: string }> = {
+  "start-date": { from: "Start date", to: "Application start" },
+  "end-date": { from: "End date", to: "Application end" },
+  "applied-date": { from: "Applied date", to: "Applied" },
+}
+
+/** One-time migration: rename default date columns to their updated labels. */
+export function renameDefaultDateColumns(
+  snapshot: TrackerSnapshot
+): TrackerSnapshot {
+  let changed = false
+  const columns = snapshot.columns.map((column) => {
+    const rename = column.builtIn ? RENAMED_DATE_COLUMNS[column.key] : undefined
+    if (!rename || column.name !== rename.from) return column
+    changed = true
+    return { ...column, name: rename.to }
+  })
+  return changed ? { ...snapshot, columns } : snapshot
 }
 
 /** One-time migration: rename the "Both" Apply via option to "VPD". */

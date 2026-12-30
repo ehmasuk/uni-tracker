@@ -22,12 +22,11 @@ const DEFAULT_COLUMNS: TrackerColumn[] = [
   { key: "applied-date", name: "Applied date", type: "date", builtIn: true, options: [], statusKeys: [...DEFAULT_APPLIED_DATE_STATUS_KEYS], position: 6000, deletedAt: null },
   { key: "class-start", name: "Class start", type: "date", builtIn: true, options: [], statusKeys: [], position: 7000, deletedAt: null },
   { key: "type", name: "Type", type: "dropdown", builtIn: true, options: ["Restricted", "Non restricted"], statusKeys: [], position: 8000, deletedAt: null },
-  { key: "priority", name: "Priority", type: "dropdown", builtIn: true, options: ["High", "Medium", "Low"], statusKeys: [], position: 9000, deletedAt: null },
   { key: "semester-fee", name: "Semester fee", type: "number", builtIn: true, options: [], statusKeys: [], position: 10000, deletedAt: null },
   { key: "apply-via", name: "Apply via", type: "dropdown", builtIn: true, options: ["uni-assist", "Website", "Both"], statusKeys: [], position: 11000, deletedAt: null },
   { key: "ielts", name: "IELTS", type: "number", builtIn: true, options: [], statusKeys: [], position: 12000, deletedAt: null },
-  { key: "late-arrival", name: "Late arrival", type: "checkbox", builtIn: true, options: [], statusKeys: [], position: 13000, deletedAt: null },
-  { key: "deferral", name: "Deferral", type: "checkbox", builtIn: true, options: [], statusKeys: [], position: 14000, deletedAt: null },
+  { key: "late-arrival", name: "Late arrival", type: "long text", builtIn: true, options: [], statusKeys: [], position: 13000, deletedAt: null },
+  { key: "deferral", name: "Deferral", type: "long text", builtIn: true, options: [], statusKeys: [], position: 14000, deletedAt: null },
   { key: "link", name: "Link", type: "link", builtIn: true, options: [], statusKeys: [], position: 15000, deletedAt: null },
   { key: "contact", name: "Contact", type: "text", builtIn: true, options: [], statusKeys: [], position: 16000, deletedAt: null },
   { key: "comment", name: "Comment", type: "long text", builtIn: true, options: [], statusKeys: [], position: 17000, deletedAt: null },
@@ -43,5 +42,42 @@ export function createDefaultSnapshot(): TrackerSnapshot {
       statusKeys: [...column.statusKeys],
     })),
     applications: [],
+  }
+}
+
+/** One-time migration: remove the Priority column completely. */
+export function removePriorityColumn(snapshot: TrackerSnapshot): TrackerSnapshot {
+  const hasPriority = snapshot.columns.some(
+    (column) => column.key === "priority" && !column.deletedAt
+  )
+  if (!hasPriority) return snapshot
+  return {
+    ...snapshot,
+    columns: snapshot.columns.filter((column) => column.key !== "priority"),
+  }
+}
+/** One-time migration: Late arrival and Deferral are long text, not checkbox. */
+export function migrateLateArrivalAndDeferralToLongText(
+  snapshot: TrackerSnapshot
+): TrackerSnapshot {
+  const keys = ["late-arrival", "deferral"]
+  const needsMigration = keys.some(
+    (key) =>
+      snapshot.columns.some(
+        (column) =>
+          column.key === key &&
+          column.builtIn &&
+          !column.deletedAt &&
+          column.type !== "long text"
+      )
+  )
+  if (!needsMigration) return snapshot
+  return {
+    ...snapshot,
+    columns: snapshot.columns.map((column) =>
+      keys.includes(column.key) && column.builtIn && !column.deletedAt
+        ? { ...column, type: "long text" }
+        : column
+    ),
   }
 }

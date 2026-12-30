@@ -16,38 +16,37 @@ import {
 export function DatePicker({
   selected,
   onSelect,
-  defaultMonth,
 }: {
   selected: Date | null | undefined
   onSelect: (date: Date | null) => void
-  defaultMonth?: Date
 }) {
+  const date = selected ? new Date(selected) : null
+
   return (
     <Popover>
       <PopoverTrigger
         render={
           <Button
             variant="outline"
-            data-empty={!selected}
-            className="w-[212px] justify-between text-left font-normal data-[empty=true]:text-muted-foreground"
+            data-empty={!date}
+            className="justify-start text-left font-normal data-[empty=true]:text-muted-foreground"
           >
-            {selected ? format(selected, "PPP") : <span>Pick a date</span>}
             <HugeiconsIcon
               icon={Calendar01Icon}
               className="size-4 inline-end"
               strokeWidth={2}
             />
+            {date ? format(date, "PPP") : <span>Pick a date</span>}
           </Button>
         }
       />
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          selected={selected ?? undefined}
+          selected={date ?? undefined}
           onSelect={(next) =>
             onSelect(Array.isArray(next) ? (next[0] ?? null) : next)
           }
-          defaultMonth={defaultMonth ?? undefined}
         />
       </PopoverContent>
     </Popover>

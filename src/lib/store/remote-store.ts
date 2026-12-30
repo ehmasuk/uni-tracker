@@ -20,11 +20,14 @@ import {
   updateCellAction,
   updateColumnAction,
 } from "@/server/actions/tracker"
+import { migrateLateArrivalAndDeferralToLongText, removePriorityColumn } from "@/lib/store/defaults"
 import type { TrackerStore } from "@/lib/store/tracker-store"
 
 export class RemoteStore implements TrackerStore {
   async load(): Promise<TrackerSnapshot> {
-    return getSnapshotAction()
+    return removePriorityColumn(
+      migrateLateArrivalAndDeferralToLongText(await getSnapshotAction())
+    )
   }
 
   async addApplication(

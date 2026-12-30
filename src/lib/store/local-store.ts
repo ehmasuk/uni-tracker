@@ -1,6 +1,8 @@
 import {
   createDefaultSnapshot,
   DEFAULT_APPLIED_DATE_STATUS_KEYS,
+  migrateLateArrivalAndDeferralToLongText,
+  removePriorityColumn,
 } from "@/lib/store/defaults"
 import {
   addApplicationToSnapshot,
@@ -83,14 +85,17 @@ export class LocalStore implements TrackerStore {
       if (!parsed.success) return createDefaultSnapshot()
 
       const seeded = seedAppliedDateApplicability(parsed.data)
-      if (seeded !== parsed.data) {
+      const migrated = removePriorityColumn(
+        migrateLateArrivalAndDeferralToLongText(seeded)
+      )
+      if (migrated !== parsed.data) {
         try {
-          writeSnapshot(seeded)
+          writeSnapshot(migrated)
         } catch {
-          // Keep the seeded in-memory view even if persistence fails.
+          // Keep the migrated in-memory view even if persistence fails.
         }
       }
-      return seeded
+      return migrated
     } catch {
       return createDefaultSnapshot()
     }

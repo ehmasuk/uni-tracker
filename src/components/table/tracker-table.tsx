@@ -38,22 +38,15 @@ import type {
   TrackerColumn,
   TrackerSnapshot,
 } from "@/lib/types"
-import { dateColor, dateLabel, type DateColor } from "@/lib/dates"
 import {
   filterApplications,
   filterOptions,
   hasActiveFilters,
   type FilterState,
 } from "@/lib/table-filters"
-import { END_DATE_KEY, isHttpUrl, START_DATE_KEY } from "@/lib/validation"
+import { isHttpUrl } from "@/lib/validation"
 import { format } from "date-fns"
 import { DatePicker } from "@/components/ui/date-picker"
-
-const DATE_COLOR_CLASS: Record<DateColor, string> = {
-  green: "text-green-700",
-  yellow: "text-yellow-700",
-  red: "text-red-700",
-}
 
 type MoveToMenuProps = {
   currentStatus: Status | undefined
@@ -70,20 +63,20 @@ function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
             type="button"
             variant="outline"
             size="xs"
-            aria-label="Move to"
+            aria-label="Status"
             className="max-w-48 gap-1.5"
           >
             <span
               className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: currentStatus?.color ?? "#64748b" }}
             />
-            <span className="truncate">{currentStatus?.name ?? "Move to"}</span>
+            <span className="truncate">{currentStatus?.name ?? "Status"}</span>
           </Button>
         }
       />
       <DropdownMenuContent align="start">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Move to</DropdownMenuLabel>
+          <DropdownMenuLabel>Status</DropdownMenuLabel>
           {statuses.map((status) => (
             <DropdownMenuItem
               key={status.key}
@@ -165,11 +158,14 @@ type EditableCellProps = {
 
 function columnWidthClass(column: TrackerColumn): string {
   if (column.key === "university") return "min-w-[200px]"
+  if (column.key === "start-date" || column.key === "end-date" || column.key === "applied-date" || column.key === "class-start") {
+    return "min-w-[150px] sm:min-w-[165px] whitespace-nowrap"
+  }
   if (column.type === "long text" || column.type === "link" || column.key === "contact") {
     return "min-w-[220px]"
   }
   if (column.type === "checkbox" || column.type === "number" || column.type === "date") {
-    return "min-w-[130px]"
+    return "min-w-[140px]"
   }
   return "min-w-[150px]"
 }
@@ -269,15 +265,8 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
     if (column.type === "date") {
       return (
         <DatePicker
-          selected={
-            typeof value === "string" ? new Date(value) : null
-          }
-          onSelect={(next) =>
-            commit(next ? format(next, "yyyy-MM-dd") : "")
-          }
-          defaultMonth={
-            typeof value === "string" ? new Date(value) : undefined
-          }
+          selected={typeof value === "string" ? new Date(value) : null}
+          onSelect={(next) => commit(next ? format(next, "yyyy-MM-dd") : "")}
         />
       )
     }
@@ -290,13 +279,13 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
     )
   }
 
-  const display = value === undefined || value === "" ? "—" : String(value)
+  const display =
+    value === undefined || value === ""
+      ? "—"
+      : column.type === "date" && typeof value === "string"
+      ? format(new Date(value), "PPP")
+      : String(value)
   const isSafeLink = column.type === "link" && isHttpUrl(display)
-  const isTrackedDate =
-    column.key === START_DATE_KEY || column.key === END_DATE_KEY
-  const tone = isTrackedDate ? dateColor(value, column.key) : null
-  const label = isTrackedDate ? dateLabel(value, column.key) : ""
-  const colorClass = tone ? ` ${DATE_COLOR_CLASS[tone]} font-medium` : ""
 
   return (
     <div
@@ -311,12 +300,7 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
         }
       }}
     >
-      {isTrackedDate ? (
-        <span className={`flex min-w-0 items-center gap-1.5 truncate${colorClass}`}>
-          <span className="truncate">{display}</span>
-          {label ? <span className="shrink-0 text-xs">{label}</span> : null}
-        </span>
-      ) : isSafeLink ? (
+      {isSafeLink ? (
         <a
           href={display}
           target="_blank"
@@ -556,7 +540,7 @@ export function TrackerTable({
                     {column.name}
                   </TableHead>
                   {index === 0 ? (
-                    <TableHead className="min-w-[150px]">Move to</TableHead>
+                    <TableHead className="min-w-[150px]">Status</TableHead>
                   ) : null}
                 </React.Fragment>
               ))}

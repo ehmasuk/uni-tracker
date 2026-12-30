@@ -21,7 +21,6 @@ function toClientStatus(record: {
   name: string
   color: string
   position: number
-  isDefault: boolean
   deletedAt: Date | null
 }) {
   return {
@@ -29,7 +28,6 @@ function toClientStatus(record: {
     name: record.name,
     color: record.color,
     position: record.position,
-    isDefault: record.isDefault,
     deletedAt: record.deletedAt?.toISOString() ?? null,
   }
 }
@@ -97,7 +95,7 @@ export async function getSnapshotAction(): Promise<TrackerSnapshot> {
 
 export async function addApplicationAction(
   snapshot: TrackerSnapshot,
-  statusKey?: string,
+  statusKey: string,
   initialValues?: Record<string, CellValue>
 ): Promise<{ snapshot: TrackerSnapshot; application: Application } | null> {
   const userId = await requireUser()
@@ -462,7 +460,6 @@ export async function importGuestAction(
         name: status.name,
         color: status.color,
         position: status.position,
-        isDefault: status.isDefault,
         deletedAt: status.deletedAt ? new Date(status.deletedAt) : null,
       },
     })
@@ -545,7 +542,6 @@ export async function saveSnapshotAction(snapshot: TrackerSnapshot): Promise<Tra
           name: s.name,
           color: s.color,
           position: s.position,
-          isDefault: s.isDefault,
           deletedAt: s.deletedAt ? new Date(s.deletedAt) : null,
         },
       })

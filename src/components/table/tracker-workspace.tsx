@@ -128,7 +128,7 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
 
   const handleAdd = React.useCallback(
     async (
-      statusKey?: string,
+      statusKey: string,
       initialValues?: Record<string, CellValue>
     ): Promise<boolean> => {
       if (isReadOnly) {

@@ -6,14 +6,13 @@ Lets guests manage university applications directly in the browser with a spread
 
 ## Requirements
 
-### Requirement: Default statuses and built-in columns
+### Requirement: Initial statuses and built-in columns
 
-A new tracker SHALL start with the statuses Enlisted (default), Eligible, Not eligible, Will apply, Applied, Accepted, Rejected, and Skipped, and SHALL expose all built-in columns: University, Subject, City, Start date, End date, Applied date, Class start, Type (Restricted / Non restricted), Priority (High / Medium / Low), Semester fee, Apply via (uni-assist / Website / Both), IELTS, Late arrival, Deferral, Link, Contact, and Comment.
+A new tracker SHALL start with the statuses Enlisted, Eligible, Not eligible, Will apply, Applied, Accepted, Rejected, and Skipped, and SHALL expose all built-in columns: University, Subject, City, Start date, End date, Applied date, Class start, Type (Restricted / Non restricted), Priority (High / Medium / Low), Semester fee, Apply via (uni-assist / Website / Both), IELTS, Late arrival, Deferral, Link, Contact, and Comment.
 
 #### Scenario: First load with no saved data
 - **WHEN** a guest opens the app with an empty browser store
-- **THEN** all eight default statuses and all seventeen built-in columns are present
-- **AND** one status is marked as the default
+- **THEN** all eight preconfigured statuses and all seventeen built-in columns are present
 
 ### Requirement: Guest local persistence
 
@@ -37,15 +36,28 @@ Every status, column, and application SHALL have a client-generated UUID `key` u
 
 ### Requirement: Adding applications
 
-The system SHALL allow adding an application globally, using the default status, or directly inside a status group. A new application MUST be placed at the end of its group.
+The system SHALL allow adding an application only after the user selects a status and enters both a university name and a subject name in the New application dialog, or directly inside a status group. The New application dialog SHALL contain only status, university name, and subject name, and all three fields are required. Remaining fields are editable from the row after the application is added. A new application MUST be placed at the end of its group.
 
-#### Scenario: Global add
-- **WHEN** the user chooses New application from the top bar
-- **THEN** a row is created under the default status at the end of that group
+#### Scenario: Global add without required fields
+- **WHEN** the user opens New application from the top bar
+- **THEN** the status field has no preselected status and the university name and subject name fields are empty
+- **AND** the dialog shows only status, university name, and subject name
+
+#### Scenario: Submitting with missing required fields
+- **WHEN** the user submits the New application dialog without a status, university name, or subject name
+- **THEN** no application is created and a warning is shown for each missing required field
+
+#### Scenario: Submitting with whitespace-only names
+- **WHEN** the user submits the New application dialog with a blank or whitespace-only university name or subject name
+- **THEN** no application is created and a warning is shown for that field
+
+#### Scenario: Global add with required fields filled
+- **WHEN** the user selects a status, enters a university name and a subject name, and submits the New application dialog
+- **THEN** a row is created under the selected status at the end of that group with those values
 
 #### Scenario: Add inside a status group
 - **WHEN** the user adds a row inside a specific status group
-- **THEN** the row is created under that status at the end of the group
+- **THEN** the dialog opens with that status preselected and the university name and subject name fields still required
 
 ### Requirement: Inline editing with automatic save
 

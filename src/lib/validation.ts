@@ -25,7 +25,6 @@ const statusSchema = z.object({
   name: z.string().min(1).max(100),
   color: z.string().min(1).max(50),
   position: z.number().finite(),
-  isDefault: z.boolean(),
   deletedAt: z.string().nullable(),
 })
 

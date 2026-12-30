@@ -96,8 +96,6 @@ export function StatusManager({
     [snapshot.applications]
   )
 
-  const defaultCount = statuses.filter((s) => s.isDefault).length
-
   const pendingDelete = statuses.find((s) => s.key === pendingDeleteKey) || null
   const destinationOptions = statuses.filter((s) => s.key !== pendingDeleteKey)
 
@@ -132,7 +130,6 @@ export function StatusManager({
       position:
         (statuses.length > 0 ? Math.max(...statuses.map((s) => s.position)) : 0) +
         POSITION_STEP,
-      isDefault: defaultCount === 0,
       deletedAt: null,
     }
     apply({ ...snapshot, statuses: [...snapshot.statuses, newStatus] })
@@ -185,30 +182,19 @@ export function StatusManager({
     })
   }
 
-  function handleMakeDefault(key: string) {
-    resetFeedback()
-    apply({
-      ...snapshot,
-      statuses: snapshot.statuses.map((s) => ({
-        ...s,
-        isDefault: s.key === key,
-      })),
-    })
-  }
-
   function handleDeleteRequest(key: string) {
     resetFeedback()
     const status = statuses.find((s) => s.key === key)
     if (!status) return
 
-    if (status.isDefault && defaultCount <= 1) {
-      setError("Cannot delete the default status. Make another status default first.")
-      return
-    }
-
     const counts = rowCounts[key] || { active: 0, trashed: 0 }
     if (counts.active + counts.trashed === 0) {
       softDeleteStatus(key)
+      return
+    }
+
+    if (statuses.length <= 1) {
+      setError("Add another status before deleting this one so its applications can be moved.")
       return
     }
 
@@ -363,24 +349,11 @@ export function StatusManager({
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">
                         {status.name}
                       </span>
-                      {status.isDefault ? (
-                        <span className="text-xs text-muted-foreground">default</span>
-                      ) : null}
                       {counts.active > 0 || counts.trashed > 0 ? (
                         <span className="text-xs text-muted-foreground">
                           ({counts.active}
                           {counts.trashed > 0 ? `, ${counts.trashed} in trash` : ""})
                         </span>
-                      ) : null}
-                      {!status.isDefault ? (
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          onClick={() => handleMakeDefault(status.key)}
-                        >
-                          Make default
-                        </Button>
                       ) : null}
                       <Button
                         type="button"

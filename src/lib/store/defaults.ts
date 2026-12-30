@@ -1,14 +1,14 @@
 import type { Status, TrackerColumn, TrackerSnapshot } from "@/lib/types"
 
 const DEFAULT_STATUSES: Status[] = [
-  { key: "enlisted", name: "Enlisted", color: "#2563eb", position: 1000, isDefault: true, deletedAt: null },
-  { key: "eligible", name: "Eligible", color: "#0891b2", position: 2000, isDefault: false, deletedAt: null },
-  { key: "not-eligible", name: "Not eligible", color: "#dc2626", position: 3000, isDefault: false, deletedAt: null },
-  { key: "will-apply", name: "Will apply", color: "#d97706", position: 4000, isDefault: false, deletedAt: null },
-  { key: "applied", name: "Applied", color: "#7c3aed", position: 5000, isDefault: false, deletedAt: null },
-  { key: "accepted", name: "Accepted", color: "#16a34a", position: 6000, isDefault: false, deletedAt: null },
-  { key: "rejected", name: "Rejected", color: "#991b1b", position: 7000, isDefault: false, deletedAt: null },
-  { key: "skipped", name: "Skipped", color: "#64748b", position: 8000, isDefault: false, deletedAt: null },
+  { key: "enlisted", name: "Enlisted", color: "#2563eb", position: 1000, deletedAt: null },
+  { key: "eligible", name: "Eligible", color: "#0891b2", position: 2000, deletedAt: null },
+  { key: "not-eligible", name: "Not eligible", color: "#dc2626", position: 3000, deletedAt: null },
+  { key: "will-apply", name: "Will apply", color: "#d97706", position: 4000, deletedAt: null },
+  { key: "applied", name: "Applied", color: "#7c3aed", position: 5000, deletedAt: null },
+  { key: "accepted", name: "Accepted", color: "#16a34a", position: 6000, deletedAt: null },
+  { key: "rejected", name: "Rejected", color: "#991b1b", position: 7000, deletedAt: null },
+  { key: "skipped", name: "Skipped", color: "#64748b", position: 8000, deletedAt: null },
 ]
 
 export const DEFAULT_APPLIED_DATE_STATUS_KEYS = ["applied", "accepted", "rejected"]

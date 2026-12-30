@@ -17,7 +17,7 @@ export interface TrackerStore {
   save(snapshot: TrackerSnapshot): Promise<TrackerSnapshot>
   addApplication(
     snapshot: TrackerSnapshot,
-    statusKey?: string,
+    statusKey: string,
     initialValues?: Record<string, CellValue>
   ): Promise<{ snapshot: TrackerSnapshot; application: Application }>
   duplicateApplication(
@@ -114,25 +114,24 @@ function validColumnDefinition(definition: ColumnDefinition): boolean {
 
 export function addApplicationToSnapshot(
   snapshot: TrackerSnapshot,
-  statusKey?: string,
+  statusKey: string,
   now = new Date(),
   initialValues?: Record<string, CellValue>
 ): { snapshot: TrackerSnapshot; application: Application } | null {
+  if (!statusKey) return null
   if (snapshot.applications.length >= LIMITS.APPLICATIONS) return null
 
-  const resolvedStatusKey =
-    statusKey && snapshot.statuses.some((s) => s.key === statusKey && !s.deletedAt)
-      ? statusKey
-      : snapshot.statuses.find((s) => s.isDefault && !s.deletedAt)?.key
-
-  if (!resolvedStatusKey) return null
+  const statusAvailable = snapshot.statuses.some(
+    (status) => status.key === statusKey && !status.deletedAt
+  )
+  if (!statusAvailable) return null
 
   const values: Record<string, CellValue> = {}
   if (initialValues) {
     for (const column of activeColumns(snapshot)) {
       if (
         column.statusKeys.length > 0 &&
-        !column.statusKeys.includes(resolvedStatusKey)
+        !column.statusKeys.includes(statusKey)
       ) {
         continue
       }
@@ -148,9 +147,9 @@ export function addApplicationToSnapshot(
 
   const application: Application = {
     key: crypto.randomUUID(),
-    statusKey: resolvedStatusKey,
-    position: nextPosition(snapshot, resolvedStatusKey),
-    values: applyAppliedDateDefault(values, resolvedStatusKey, now),
+    statusKey,
+    position: nextPosition(snapshot, statusKey),
+    values: applyAppliedDateDefault(values, statusKey, now),
     updatedAt: now.toISOString(),
     deletedAt: null,
   }

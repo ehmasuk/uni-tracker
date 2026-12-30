@@ -39,7 +39,7 @@ export class RemoteStore implements TrackerStore {
 
   async addApplication(
     snapshot: TrackerSnapshot,
-    statusKey?: string,
+    statusKey: string,
     initialValues?: Record<string, CellValue>
   ): Promise<{ snapshot: TrackerSnapshot; application: Application }> {
     const result = await addApplicationAction(snapshot, statusKey, initialValues)

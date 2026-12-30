@@ -8,7 +8,7 @@ Lets users manage status groups (add, rename, recolor, reorder, delete), change 
 
 ### Requirement: Status management
 
-The system SHALL allow users to add, rename, recolor, reorder, and delete statuses. Every status SHALL have a name, color, fractional position, default flag, and optional soft-delete timestamp.
+The system SHALL allow users to add, rename, recolor, reorder, and delete statuses. Every status SHALL have a name, color, fractional position, and optional soft-delete timestamp.
 
 #### Scenario: Adding a status
 - **WHEN** a user adds a new status
@@ -34,9 +34,9 @@ The system SHALL allow users to add, rename, recolor, reorder, and delete status
 - **WHEN** a user deletes a status that has applications
 - **THEN** the user must choose a destination status, and rows move to that group
 
-#### Scenario: Deleting the default status
-- **WHEN** a user attempts to delete the default status before another default exists
-- **THEN** the deletion is blocked until another status is made default
+#### Scenario: Deleting the only status with rows
+- **WHEN** a user attempts to delete the only remaining status while it has applications
+- **THEN** the deletion is blocked with a message to add another status first
 
 ### Requirement: Move to menu changes row status
 

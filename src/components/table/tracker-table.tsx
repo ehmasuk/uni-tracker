@@ -520,6 +520,8 @@ export function TrackerTable({
   const [now, setNow] = React.useState(() => Date.now())
   const [createOpen, setCreateOpen] = React.useState(false)
   const [createStatusKey, setCreateStatusKey] = React.useState<string | undefined>()
+  // Status is chosen explicitly in the New application dialog; no preselection
+  // unless the dialog was opened from a specific status group.
   const searchRef = React.useRef<HTMLInputElement>(null)
 
   React.useEffect(() => {
@@ -641,19 +643,22 @@ export function TrackerTable({
   }
 
   const stickyFirstColumnClass = cn(
-    "sticky left-0 z-10 border-r border-slate-100 bg-white group-hover:bg-slate-50",
+    "sticky left-0 z-10 border-r border-l-[3px] border-r-slate-100 pl-[13px]",
     scrolledX &&
-      "border-slate-200/80 shadow-[6px_0_12px_-6px_rgba(15,23,42,0.12)]"
+      "border-r-slate-200/80 shadow-[6px_0_12px_-6px_rgba(15,23,42,0.12)]"
   )
 
   function renderStatusGroup(status: Status, rows: Application[]) {
     const isCollapsed = collapsed.has(status.key)
     return (
       <React.Fragment key={status.key}>
-        <TableRow className="border-0 bg-slate-50/60 hover:bg-slate-50/60">
+        <TableRow
+          className="tracker-status-header border-0"
+          style={{ "--status-accent": status.color } as React.CSSProperties}
+        >
           <TableCell
             colSpan={columns.length + 2}
-            className="border-b border-slate-200/70 bg-slate-50/60 px-0 py-0"
+            className="border-b border-slate-200/70 px-0 py-0"
           >
             <div className="sticky left-0 flex w-fit items-center gap-2 py-2 pr-4 pl-5">
               <button
@@ -669,6 +674,11 @@ export function TrackerTable({
                     "size-3.5 text-slate-400 transition-transform duration-150",
                     isCollapsed && "-rotate-90"
                   )}
+                />
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: status.color }}
                 />
                 <span>{status.name}</span>
                 <span className="font-normal text-slate-400">
@@ -689,16 +699,24 @@ export function TrackerTable({
           ? rows.map((app) => (
               <TableRow
                 key={app.key}
-                className="group border-0 transition-colors hover:bg-slate-50/70"
+                className="group tracker-status-row border-0"
+                style={{ "--status-accent": status.color } as React.CSSProperties}
               >
                 {columns.map((column, index) => (
                   <React.Fragment key={column.key}>
                     <TableCell
                       className={cn(
-                        "border-b border-slate-100 px-4 py-3.5 align-middle",
+                        "border-b border-slate-100 py-3.5 align-middle",
                         columnWidthClass(column),
-                        index === 0 && stickyFirstColumnClass
+                        index === 0
+                          ? cn(stickyFirstColumnClass, "pr-4")
+                          : "px-4"
                       )}
+                      style={
+                        index === 0
+                          ? { borderLeftColor: status.color }
+                          : undefined
+                      }
                     >
                       <EditableCell
                         column={column}

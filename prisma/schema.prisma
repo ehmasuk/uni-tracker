@@ -14,7 +14,6 @@ model Status {
   name      String
   color     String
   position  Float
-  isDefault Boolean   @default(false)
   deletedAt DateTime?
 
   @@unique([userId, key])

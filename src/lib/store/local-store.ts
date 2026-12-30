@@ -112,7 +112,7 @@ export class LocalStore implements TrackerStore {
 
   async addApplication(
     snapshot: TrackerSnapshot,
-    statusKey?: string,
+    statusKey: string,
     initialValues?: Record<string, CellValue>
   ) {
     const result = addApplicationToSnapshot(

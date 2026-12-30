@@ -24,16 +24,16 @@ A clean, spreadsheet-like web app for tracking university applications. Public. 
 ## 4. Functional requirements
 
 ### Applications
-- FR1: Add a row globally or inside a status group. Global add uses the default status.
+- FR1: The New application dialog asks only for status, university name, and subject name; all three fields are required, and remaining details are edited from the row after adding. Adding inside a status group opens the same dialog with that status preselected.
 - FR2: Edit cells inline; save automatically.
 - FR3: All columns visible, with horizontal scroll. The university column stays visible on wide screens.
 - FR4: A "Move to" menu on each row changes its status, on desktop and mobile. A moved row goes to the end of the group.
 - FR5: Delete shows Undo. Deleted items stay in Trash for 30 days, can be restored, then are removed.
 
 ### Statuses (the group titles)
-- FR6: Defaults: Enlisted (default), Eligible, Not eligible, Will apply, Applied, Accepted, Rejected, Skipped.
+- FR6: Initial statuses: Enlisted, Eligible, Not eligible, Will apply, Applied, Accepted, Rejected, Skipped.
 - FR7: Add, rename, recolor, reorder, delete. Changing a status moves the row.
-- FR8: Deleting a status with rows requires choosing a destination, including rows in Trash. The default status cannot be deleted until another is made default.
+- FR8: Deleting a status with rows requires choosing a destination, including rows in Trash. The only remaining status with rows cannot be deleted until another status is added.
 
 ### Columns
 - FR9: Built-in: University, Subject, City, Start date, End date, Applied date, Class start, Type (Restricted / Non restricted), Priority (High / Medium / Low), Semester fee, Apply via (uni-assist / Website / Both), IELTS, Late arrival, Deferral, Link, Contact, Comment.
@@ -96,7 +96,6 @@ model Status {
   name      String
   color     String
   position  Float
-  isDefault Boolean   @default(false)
   deletedAt DateTime?
   @@unique([userId, key])
 }

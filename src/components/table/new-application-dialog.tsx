@@ -1,12 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { format, isValid } from "date-fns"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { DatePicker } from "@/components/ui/date-picker"
 import {
   Dialog,
   DialogContent,
@@ -24,17 +21,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
 import { cn } from "cn"
-import type {
-  CellValue,
-  Status,
-  TrackerColumn,
-} from "@/lib/types"
+import type { CellValue, Status, TrackerColumn } from "@/lib/types"
 import { validateCellValue } from "@/lib/validation"
 
-type DraftValue = string | boolean
-type DraftValues = Record<string, DraftValue | undefined>
+type RequiredFieldKey = "status" | "university" | "subject"
+type RequiredTextKey = "university" | "subject"
+
+type FieldErrors = Partial<Record<RequiredFieldKey, string>>
+type TextValues = Record<RequiredTextKey, string>
 
 type NewApplicationDialogProps = {
   open: boolean
@@ -48,17 +43,28 @@ type NewApplicationDialogProps = {
   ) => Promise<boolean>
 }
 
-function parseDateValue(value: string): Date | null {
-  if (!value) return null
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  const date = dateOnly
-    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
-    : new Date(value)
-  return isValid(date) ? date : null
-}
+const STATUS_REQUIRED_MESSAGE =
+  "Please select a status before adding an application."
 
-function fieldId(columnKey: string) {
-  return `new-application-${columnKey}`
+const REQUIRED_TEXT_FIELDS: Array<{
+  key: RequiredTextKey
+  label: string
+  errorMessage: string
+}> = [
+  {
+    key: "university",
+    label: "University name",
+    errorMessage: "University name is required.",
+  },
+  {
+    key: "subject",
+    label: "Subject name",
+    errorMessage: "Subject name is required.",
+  },
+]
+
+function emptyTextValues(): TextValues {
+  return { university: "", subject: "" }
 }
 
 export function NewApplicationDialog({
@@ -69,17 +75,16 @@ export function NewApplicationDialog({
   initialStatusKey,
   onCreate,
 }: NewApplicationDialogProps) {
-  const defaultStatusKey = React.useMemo(() => {
+  const initialSelection = React.useMemo(() => {
     if (initialStatusKey && statuses.some((s) => s.key === initialStatusKey)) {
       return initialStatusKey
     }
-    return (
-      statuses.find((status) => status.isDefault)?.key ?? statuses[0]?.key ?? ""
-    )
+    return ""
   }, [initialStatusKey, statuses])
 
-  const [statusKey, setStatusKey] = React.useState(defaultStatusKey)
-  const [draftValues, setDraftValues] = React.useState<DraftValues>({})
+  const [statusKey, setStatusKey] = React.useState(initialSelection)
+  const [textValues, setTextValues] = React.useState<TextValues>(emptyTextValues)
+  const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({})
   const [error, setError] = React.useState<string | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
   const [wasOpen, setWasOpen] = React.useState(open)
@@ -88,55 +93,70 @@ export function NewApplicationDialog({
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
-      setStatusKey(defaultStatusKey)
-      setDraftValues({})
+      setStatusKey(initialSelection)
+      setTextValues(emptyTextValues())
+      setFieldErrors({})
       setError(null)
       setSubmitting(false)
     }
   }
 
-  const applicableColumns = React.useMemo(
-    () =>
-      columns.filter(
-        (column) =>
-          column.statusKeys.length === 0 ||
-          column.statusKeys.includes(statusKey)
-      ),
-    [columns, statusKey]
-  )
-
   const statusItems = React.useMemo(
     () => Object.fromEntries(statuses.map((status) => [status.key, status.name])),
     [statuses]
   )
+  const statusError = fieldErrors.status
 
-  function setValue(columnKey: string, value: DraftValue) {
-    setDraftValues((previous) => ({ ...previous, [columnKey]: value }))
+  function clearFieldError(key: RequiredFieldKey) {
+    setFieldErrors((previous) => {
+      if (!previous[key]) return previous
+      const next = { ...previous }
+      delete next[key]
+      return next
+    })
     if (error) setError(null)
+  }
+
+  function setTextValue(key: RequiredTextKey, value: string) {
+    setTextValues((previous) => ({ ...previous, [key]: value }))
+    clearFieldError(key)
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting || !statusKey) return
+    if (submitting) return
+
+    const nextErrors: FieldErrors = {}
+    if (!statusKey) nextErrors.status = STATUS_REQUIRED_MESSAGE
+
+    const trimmedValues: TextValues = {
+      university: textValues.university.trim(),
+      subject: textValues.subject.trim(),
+    }
+    for (const field of REQUIRED_TEXT_FIELDS) {
+      if (!trimmedValues[field.key]) nextErrors[field.key] = field.errorMessage
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors)
+      setError(null)
+      return
+    }
+
+    setFieldErrors({})
     setError(null)
 
     const payload: Record<string, CellValue> = {}
-    for (const column of applicableColumns) {
-      const raw = draftValues[column.key]
-      if (raw === undefined) continue
-      if (column.type === "checkbox") {
-        if (raw !== true) continue
-      } else if (raw === "") {
-        continue
-      }
-
-      const normalized = validateCellValue(column, raw, payload)
-      if (normalized === null) {
-        setError(`"${column.name}" has an invalid value.`)
+    for (const field of REQUIRED_TEXT_FIELDS) {
+      const column = columns.find((candidate) => candidate.key === field.key)
+      const normalized = column
+        ? validateCellValue(column, trimmedValues[field.key], payload)
+        : trimmedValues[field.key]
+      if (normalized === null || normalized === "") {
+        setError("Please check the university and subject names and try again.")
         return
       }
-      if (normalized === "") continue
-      payload[column.key] = normalized
+      payload[field.key] = normalized
     }
 
     setSubmitting(true)
@@ -154,98 +174,6 @@ export function NewApplicationDialog({
     }
   }
 
-  function renderField(column: TrackerColumn) {
-    const id = fieldId(column.key)
-    const value = draftValues[column.key]
-
-    if (column.type === "checkbox") {
-      return (
-        <div className="flex h-9 items-center gap-2">
-          <Checkbox
-            id={id}
-            checked={value === true}
-            onCheckedChange={(checked) => setValue(column.key, checked === true)}
-            aria-label={column.name}
-          />
-          <span className="text-[13px] text-slate-500">Yes</span>
-        </div>
-      )
-    }
-
-    if (column.type === "dropdown") {
-      const options = ["", ...column.options]
-      const items = Object.fromEntries(
-        options.map((option) => [option, option === "" ? "—" : option])
-      )
-      const current = typeof value === "string" ? value : ""
-      return (
-        <Select
-          items={items}
-          value={current}
-          onValueChange={(next) => {
-            if (typeof next === "string") setValue(column.key, next)
-          }}
-        >
-          <SelectTrigger id={id} className="w-full" aria-label={column.name}>
-            <SelectValue
-              className={cn(current === "" && "text-slate-400")}
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {options.map((option) => (
-              <SelectItem
-                key={option}
-                value={option}
-                className={cn(option === "" && "text-slate-400")}
-              >
-                {option === "" ? "—" : option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )
-    }
-
-    if (column.type === "date") {
-      const date = typeof value === "string" ? parseDateValue(value) : null
-      return (
-        <DatePicker
-          selected={date}
-          onSelect={(next) =>
-            setValue(column.key, next ? format(next, "yyyy-MM-dd") : "")
-          }
-          className="h-9 text-sm"
-        />
-      )
-    }
-
-    if (column.type === "long text") {
-      return (
-        <Textarea
-          id={id}
-          value={typeof value === "string" ? value : ""}
-          onChange={(event) => setValue(column.key, event.target.value)}
-          placeholder={column.name}
-          className="min-h-20"
-        />
-      )
-    }
-
-    const inputType =
-      column.type === "number" ? "number" : column.type === "link" ? "url" : "text"
-    return (
-      <Input
-        id={id}
-        type={inputType}
-        step={column.type === "number" ? "any" : undefined}
-        inputMode={column.type === "number" ? "decimal" : undefined}
-        value={typeof value === "string" ? value : ""}
-        onChange={(event) => setValue(column.key, event.target.value)}
-        placeholder={column.name}
-      />
-    )
-  }
-
   return (
     <Dialog
       open={open}
@@ -258,8 +186,9 @@ export function NewApplicationDialog({
         <DialogHeader>
           <DialogTitle>New application</DialogTitle>
           <DialogDescription>
-            Choose a status and fill in the details to add a new row to the
-            tracker. You can edit any field later.
+            Select a status and enter the university and subject names. All
+            three fields are required; you can fill in the remaining details
+            from the row after adding.
           </DialogDescription>
         </DialogHeader>
 
@@ -275,7 +204,7 @@ export function NewApplicationDialog({
               htmlFor="new-application-status"
               className="text-xs font-medium text-slate-600"
             >
-              Status
+              Status <span aria-hidden="true" className="text-red-500">*</span>
             </Label>
             <Select
               items={statusItems}
@@ -283,15 +212,25 @@ export function NewApplicationDialog({
               onValueChange={(next) => {
                 if (typeof next !== "string") return
                 setStatusKey(next)
-                if (error) setError(null)
+                clearFieldError("status")
               }}
             >
               <SelectTrigger
                 id="new-application-status"
-                className="w-full"
+                className={cn(
+                  "w-full",
+                  statusError &&
+                    "border-red-300 ring-2 ring-red-500/15 focus-visible:border-red-400 focus-visible:ring-red-500/20"
+                )}
                 aria-label="Status"
+                aria-required="true"
+                aria-invalid={statusError ? true : undefined}
+                aria-describedby={
+                  statusError ? "new-application-status-error" : undefined
+                }
+                disabled={statuses.length === 0}
               >
-                <SelectValue />
+                <SelectValue placeholder="Select a status" />
               </SelectTrigger>
               <SelectContent>
                 {statuses.map((status) => (
@@ -307,27 +246,61 @@ export function NewApplicationDialog({
                 ))}
               </SelectContent>
             </Select>
+            {statusError ? (
+              <p
+                id="new-application-status-error"
+                role="alert"
+                className="text-xs font-medium text-red-600"
+              >
+                {statusError}
+              </p>
+            ) : null}
+            {statuses.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                No statuses available. Add a status from the Statuses menu
+                first.
+              </p>
+            ) : null}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            {applicableColumns.map((column) => {
-              const wide =
-                column.type === "long text" || column.type === "link"
+            {REQUIRED_TEXT_FIELDS.map((field) => {
+              const id = `new-application-${field.key}`
+              const fieldError = fieldErrors[field.key]
               return (
-                <div
-                  key={column.key}
-                  className={cn(
-                    "grid content-start gap-1.5",
-                    wide && "sm:col-span-2"
-                  )}
-                >
+                <div key={field.key} className="grid content-start gap-1.5">
                   <Label
-                    htmlFor={fieldId(column.key)}
+                    htmlFor={id}
                     className="text-xs font-medium text-slate-600"
                   >
-                    {column.name}
+                    {field.label}{" "}
+                    <span aria-hidden="true" className="text-red-500">*</span>
                   </Label>
-                  {renderField(column)}
+                  <Input
+                    id={id}
+                    type="text"
+                    value={textValues[field.key]}
+                    onChange={(event) =>
+                      setTextValue(field.key, event.target.value)
+                    }
+                    placeholder={field.label}
+                    aria-required="true"
+                    aria-invalid={fieldError ? true : undefined}
+                    aria-describedby={fieldError ? `${id}-error` : undefined}
+                    className={cn(
+                      fieldError &&
+                        "border-red-300 ring-2 ring-red-500/15 focus-visible:border-red-400 focus-visible:ring-red-500/20"
+                    )}
+                  />
+                  {fieldError ? (
+                    <p
+                      id={`${id}-error`}
+                      role="alert"
+                      className="text-xs font-medium text-red-600"
+                    >
+                      {fieldError}
+                    </p>
+                  ) : null}
                 </div>
               )
             })}
@@ -344,7 +317,7 @@ export function NewApplicationDialog({
             </Button>
             <Button
               type="submit"
-              disabled={submitting || !statusKey}
+              disabled={submitting}
               className="bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
             >
               {submitting ? "Adding..." : "Add application"}

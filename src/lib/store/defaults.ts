@@ -12,6 +12,7 @@ const DEFAULT_STATUSES: Status[] = [
 ]
 
 export const DEFAULT_APPLIED_DATE_STATUS_KEYS = ["applied", "accepted", "rejected"]
+export const LANGUAGE_OPTIONS = ["5.5", "6", "6.5", "7", "7.5", "8", "MOI"]
 
 const DEFAULT_COLUMNS: TrackerColumn[] = [
   { key: "university", name: "University", type: "text", builtIn: true, options: [], statusKeys: [], position: 1000, deletedAt: null },
@@ -24,7 +25,7 @@ const DEFAULT_COLUMNS: TrackerColumn[] = [
   { key: "type", name: "Type", type: "dropdown", builtIn: true, options: ["Restricted", "Non restricted"], statusKeys: [], position: 8000, deletedAt: null },
   { key: "semester-fee", name: "Semester fee", type: "number", builtIn: true, options: [], statusKeys: [], position: 10000, deletedAt: null },
   { key: "apply-via", name: "Apply via", type: "dropdown", builtIn: true, options: ["uni-assist", "Website", "Both"], statusKeys: [], position: 11000, deletedAt: null },
-  { key: "ielts", name: "IELTS", type: "number", builtIn: true, options: [], statusKeys: [], position: 12000, deletedAt: null },
+  { key: "ielts", name: "Language", type: "dropdown", builtIn: true, options: [...LANGUAGE_OPTIONS], statusKeys: [], position: 12000, deletedAt: null },
   { key: "late-arrival", name: "Late arrival", type: "long text", builtIn: true, options: [], statusKeys: [], position: 13000, deletedAt: null },
   { key: "deferral", name: "Deferral", type: "long text", builtIn: true, options: [], statusKeys: [], position: 14000, deletedAt: null },
   { key: "link", name: "Link", type: "link", builtIn: true, options: [], statusKeys: [], position: 15000, deletedAt: null },
@@ -56,6 +57,49 @@ export function removePriorityColumn(snapshot: TrackerSnapshot): TrackerSnapshot
     columns: snapshot.columns.filter((column) => column.key !== "priority"),
   }
 }
+/** One-time migration: IELTS (number) becomes Language (dropdown), keeping existing scores. */
+export function migrateIeltsToLanguage(snapshot: TrackerSnapshot): TrackerSnapshot {
+  const target = snapshot.columns.find(
+    (column) => column.key === "ielts" && column.builtIn
+  )
+  if (!target) return snapshot
+
+  const optionsMatch =
+    target.options.length === LANGUAGE_OPTIONS.length &&
+    target.options.every((option, index) => option === LANGUAGE_OPTIONS[index])
+  const needsColumnMigration = target.type !== "dropdown" || !optionsMatch
+  const needsValuesMigration = snapshot.applications.some(
+    (app) => typeof app.values["ielts"] === "number"
+  )
+  if (!needsColumnMigration && !needsValuesMigration) return snapshot
+
+  return {
+    ...snapshot,
+    columns: needsColumnMigration
+      ? snapshot.columns.map((column) =>
+          column.key === "ielts" && column.builtIn
+            ? {
+                ...column,
+                name: "Language",
+                type: "dropdown",
+                options: [...LANGUAGE_OPTIONS],
+              }
+            : column
+        )
+      : snapshot.columns,
+    applications: needsValuesMigration
+      ? snapshot.applications.map((app) => {
+          const value = app.values["ielts"]
+          if (typeof value !== "number") return app
+          return {
+            ...app,
+            values: { ...app.values, ielts: String(value) },
+          }
+        })
+      : snapshot.applications,
+  }
+}
+
 /** One-time migration: Late arrival and Deferral are long text, not checkbox. */
 export function migrateLateArrivalAndDeferralToLongText(
   snapshot: TrackerSnapshot

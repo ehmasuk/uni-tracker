@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { DatePicker } from "@/components/ui/date-picker"
+import { NewApplicationDialog } from "@/components/table/new-application-dialog"
 import { cn } from "cn"
 import type {
   Application,
@@ -480,7 +481,10 @@ export type TrackerTableProps = {
   snapshot: TrackerSnapshot
   authControls: React.ReactNode
   banner?: React.ReactNode
-  onAdd: (statusKey?: string) => void
+  onCreate: (
+    statusKey: string,
+    values: Record<string, CellValue>
+  ) => Promise<boolean>
   onCellChange: (
     applicationKey: string,
     column: TrackerColumn,
@@ -500,7 +504,7 @@ export function TrackerTable({
   snapshot,
   authControls,
   banner,
-  onAdd,
+  onCreate,
   onCellChange,
   onDelete,
   onDuplicate,
@@ -514,6 +518,8 @@ export function TrackerTable({
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set())
   const [scrolledX, setScrolledX] = React.useState(false)
   const [now, setNow] = React.useState(() => Date.now())
+  const [createOpen, setCreateOpen] = React.useState(false)
+  const [createStatusKey, setCreateStatusKey] = React.useState<string | undefined>()
   const searchRef = React.useRef<HTMLInputElement>(null)
 
   React.useEffect(() => {
@@ -613,6 +619,27 @@ export function TrackerTable({
     })
   }
 
+  function openCreateDialog(statusKey?: string) {
+    setCreateStatusKey(statusKey)
+    setCreateOpen(true)
+  }
+
+  async function handleCreate(
+    statusKey: string,
+    values: Record<string, CellValue>
+  ): Promise<boolean> {
+    const ok = await onCreate(statusKey, values)
+    if (ok) {
+      setCollapsed((previous) => {
+        if (!previous.has(statusKey)) return previous
+        const next = new Set(previous)
+        next.delete(statusKey)
+        return next
+      })
+    }
+    return ok
+  }
+
   const stickyFirstColumnClass = cn(
     "sticky left-0 z-10 border-r border-slate-100 bg-white group-hover:bg-slate-50",
     scrolledX &&
@@ -650,7 +677,7 @@ export function TrackerTable({
               </button>
               <button
                 type="button"
-                onClick={() => onAdd(status.key)}
+                onClick={() => openCreateDialog(status.key)}
                 className="inline-flex h-6 items-center rounded-full border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-600 shadow-xs transition-colors outline-none hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500/30"
               >
                 + Add
@@ -902,7 +929,7 @@ export function TrackerTable({
           <Button
             type="button"
             size="sm"
-            onClick={() => onAdd()}
+            onClick={() => openCreateDialog()}
             className="h-8 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
           >
             + New application
@@ -989,7 +1016,7 @@ export function TrackerTable({
                     <Button
                       type="button"
                       size="sm"
-                      onClick={() => onAdd()}
+                      onClick={() => openCreateDialog()}
                       className="mt-3 h-8 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
                     >
                       + New application
@@ -1030,6 +1057,18 @@ export function TrackerTable({
           {banner}
         </footer>
       </div>
+
+      <NewApplicationDialog
+        open={createOpen}
+        onOpenChange={(next) => {
+          setCreateOpen(next)
+          if (!next) setCreateStatusKey(undefined)
+        }}
+        statuses={statuses}
+        columns={columns}
+        initialStatusKey={createStatusKey}
+        onCreate={handleCreate}
+      />
     </div>
   )
 }

@@ -21,21 +21,28 @@ import {
   updateCellAction,
   updateColumnAction,
 } from "@/server/actions/tracker"
-import { migrateLateArrivalAndDeferralToLongText, removePriorityColumn } from "@/lib/store/defaults"
+import {
+  migrateIeltsToLanguage,
+  migrateLateArrivalAndDeferralToLongText,
+  removePriorityColumn,
+} from "@/lib/store/defaults"
 import type { TrackerStore } from "@/lib/store/tracker-store"
 
 export class RemoteStore implements TrackerStore {
   async load(): Promise<TrackerSnapshot> {
-    return removePriorityColumn(
-      migrateLateArrivalAndDeferralToLongText(await getSnapshotAction())
+    return migrateIeltsToLanguage(
+      removePriorityColumn(
+        migrateLateArrivalAndDeferralToLongText(await getSnapshotAction())
+      )
     )
   }
 
   async addApplication(
     snapshot: TrackerSnapshot,
-    statusKey?: string
+    statusKey?: string,
+    initialValues?: Record<string, CellValue>
   ): Promise<{ snapshot: TrackerSnapshot; application: Application }> {
-    const result = await addApplicationAction(snapshot, statusKey)
+    const result = await addApplicationAction(snapshot, statusKey, initialValues)
     if (!result) throw new Error("Cannot add application")
     return result
   }

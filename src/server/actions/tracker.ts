@@ -10,7 +10,7 @@ import type {
 } from "@/lib/types"
 import type { ColumnDefinition } from "@/lib/validation"
 import { LIMITS, validateCellValue, validateColumnDefinition } from "@/lib/validation"
-import { duplicateApplicationInSnapshot } from "@/lib/store/tracker-store"
+import { addApplicationToSnapshot, duplicateApplicationInSnapshot } from "@/lib/store/tracker-store"
 
 async function requireUser(): Promise<string> {
   return requireUserId()
@@ -97,56 +97,33 @@ export async function getSnapshotAction(): Promise<TrackerSnapshot> {
 
 export async function addApplicationAction(
   snapshot: TrackerSnapshot,
-  statusKey?: string
+  statusKey?: string,
+  initialValues?: Record<string, CellValue>
 ): Promise<{ snapshot: TrackerSnapshot; application: Application } | null> {
   const userId = await requireUser()
 
-  const resolvedStatusKey =
-    statusKey &&
-    snapshot.statuses.some((s) => s.key === statusKey && !s.deletedAt)
-      ? statusKey
-      : snapshot.statuses.find((s) => s.isDefault && !s.deletedAt)?.key
+  const result = addApplicationToSnapshot(
+    snapshot,
+    statusKey,
+    new Date(),
+    initialValues
+  )
+  if (!result) return null
 
-  if (!resolvedStatusKey) return null
-
-  if (snapshot.applications.length >= LIMITS.APPLICATIONS) return null
-
-  const positions = snapshot.applications
-    .filter((app) => app.statusKey === resolvedStatusKey)
-    .map((app) => app.position)
-  const position = positions.length === 0 ? 1000 : Math.max(...positions) + 1000
-
-  const applicationKey = crypto.randomUUID()
-  const now = new Date()
-
+  const { application } = result
   await prisma.application.create({
     data: {
-      key: applicationKey,
+      key: application.key,
       userId,
-      statusKey: resolvedStatusKey,
-      position,
-      values: {},
-      updatedAt: now,
+      statusKey: application.statusKey,
+      position: application.position,
+      values: application.values,
+      updatedAt: new Date(application.updatedAt),
       deletedAt: null,
     },
   })
 
-  const application: Application = {
-    key: applicationKey,
-    statusKey: resolvedStatusKey,
-    position,
-    values: {},
-    updatedAt: now.toISOString(),
-    deletedAt: null,
-  }
-
-  return {
-    snapshot: {
-      ...snapshot,
-      applications: [...snapshot.applications, application],
-    },
-    application,
-  }
+  return result
 }
 
 export async function duplicateApplicationAction(

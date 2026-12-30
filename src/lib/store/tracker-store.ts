@@ -17,7 +17,8 @@ export interface TrackerStore {
   save(snapshot: TrackerSnapshot): Promise<TrackerSnapshot>
   addApplication(
     snapshot: TrackerSnapshot,
-    statusKey?: string
+    statusKey?: string,
+    initialValues?: Record<string, CellValue>
   ): Promise<{ snapshot: TrackerSnapshot; application: Application }>
   duplicateApplication(
     snapshot: TrackerSnapshot,
@@ -114,7 +115,8 @@ function validColumnDefinition(definition: ColumnDefinition): boolean {
 export function addApplicationToSnapshot(
   snapshot: TrackerSnapshot,
   statusKey?: string,
-  now = new Date()
+  now = new Date(),
+  initialValues?: Record<string, CellValue>
 ): { snapshot: TrackerSnapshot; application: Application } | null {
   if (snapshot.applications.length >= LIMITS.APPLICATIONS) return null
 
@@ -125,11 +127,30 @@ export function addApplicationToSnapshot(
 
   if (!resolvedStatusKey) return null
 
+  const values: Record<string, CellValue> = {}
+  if (initialValues) {
+    for (const column of activeColumns(snapshot)) {
+      if (
+        column.statusKeys.length > 0 &&
+        !column.statusKeys.includes(resolvedStatusKey)
+      ) {
+        continue
+      }
+      const raw = initialValues[column.key]
+      if (raw === undefined) continue
+      const normalized = validateCellValue(column, raw, values)
+      if (normalized === null) return null
+      if (normalized === "") continue
+      if (column.type === "checkbox" && normalized === false) continue
+      values[column.key] = normalized
+    }
+  }
+
   const application: Application = {
     key: crypto.randomUUID(),
     statusKey: resolvedStatusKey,
     position: nextPosition(snapshot, resolvedStatusKey),
-    values: applyAppliedDateDefault({}, resolvedStatusKey, now),
+    values: applyAppliedDateDefault(values, resolvedStatusKey, now),
     updatedAt: now.toISOString(),
     deletedAt: null,
   }

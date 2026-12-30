@@ -1,6 +1,7 @@
 import {
   createDefaultSnapshot,
   DEFAULT_APPLIED_DATE_STATUS_KEYS,
+  migrateIeltsToLanguage,
   migrateLateArrivalAndDeferralToLongText,
   removePriorityColumn,
 } from "@/lib/store/defaults"
@@ -86,8 +87,10 @@ export class LocalStore implements TrackerStore {
       if (!parsed.success) return createDefaultSnapshot()
 
       const seeded = seedAppliedDateApplicability(parsed.data)
-      const migrated = removePriorityColumn(
-        migrateLateArrivalAndDeferralToLongText(seeded)
+      const migrated = migrateIeltsToLanguage(
+        removePriorityColumn(
+          migrateLateArrivalAndDeferralToLongText(seeded)
+        )
       )
       if (migrated !== parsed.data) {
         try {
@@ -107,8 +110,17 @@ export class LocalStore implements TrackerStore {
     return snapshot
   }
 
-  async addApplication(snapshot: TrackerSnapshot, statusKey?: string) {
-    const result = addApplicationToSnapshot(snapshot, statusKey)
+  async addApplication(
+    snapshot: TrackerSnapshot,
+    statusKey?: string,
+    initialValues?: Record<string, CellValue>
+  ) {
+    const result = addApplicationToSnapshot(
+      snapshot,
+      statusKey,
+      undefined,
+      initialValues
+    )
     if (!result) throw new StorageError("Cannot add application")
     writeSnapshot(result.snapshot)
     return result

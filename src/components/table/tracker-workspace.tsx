@@ -126,35 +126,47 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
     }
   }, [store, userId, isReadOnly])
 
-  const handleAdd = React.useCallback(async (statusKey?: string) => {
-    if (isReadOnly) {
-      toast("You are offline — edits are read-only")
-      return
-    }
-    try {
-      const result = await store.addApplication(snapshot, statusKey)
-      setSnapshot(result.snapshot)
-      if (userId) {
-        userCache.set(userId, result.snapshot)
+  const handleAdd = React.useCallback(
+    async (
+      statusKey?: string,
+      initialValues?: Record<string, CellValue>
+    ): Promise<boolean> => {
+      if (isReadOnly) {
+        toast("You are offline — edits are read-only")
+        return false
       }
-      toast("Application added", {
-        action: {
-          label: "Undo",
-          onClick: () => {
-            void store
-              .deleteApplication(result.snapshot, result.application.key)
-              .then((next) => {
-                setSnapshot(next)
-                if (userId) userCache.set(userId, next)
-              })
-              .catch(() => toast("Could not undo"))
+      try {
+        const result = await store.addApplication(
+          snapshot,
+          statusKey,
+          initialValues
+        )
+        setSnapshot(result.snapshot)
+        if (userId) {
+          userCache.set(userId, result.snapshot)
+        }
+        toast("Application added", {
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void store
+                .deleteApplication(result.snapshot, result.application.key)
+                .then((next) => {
+                  setSnapshot(next)
+                  if (userId) userCache.set(userId, next)
+                })
+                .catch(() => toast("Could not undo"))
+            },
           },
-        },
-      })
-    } catch {
-      toast("Could not add application")
-    }
-  }, [snapshot, store, userId])
+        })
+        return true
+      } catch {
+        toast("Could not add application")
+        return false
+      }
+    },
+    [snapshot, store, userId, isReadOnly]
+  )
 
   const handleDuplicate = React.useCallback(
     async (applicationKey: string) => {
@@ -282,7 +294,7 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
         snapshot={snapshot}
         authControls={authControls}
         banner={banner}
-        onAdd={(statusKey) => void handleAdd(statusKey)}
+        onCreate={(statusKey, values) => handleAdd(statusKey, values)}
         onCellChange={(applicationKey, column, value) =>
           handleCellChange(applicationKey, column, value)
         }

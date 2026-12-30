@@ -12,13 +12,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { cn } from "cn"
 
 export function DatePicker({
   selected,
   onSelect,
+  className,
 }: {
   selected: Date | null | undefined
   onSelect: (date: Date | null) => void
+  className?: string
 }) {
   const date =
     selected && isValid(new Date(selected)) ? new Date(selected) : null
@@ -30,7 +33,10 @@ export function DatePicker({
           <Button
             variant="outline"
             data-empty={!date}
-            className="h-8 w-full justify-start gap-1.5 rounded-md border-slate-200 bg-white px-2 text-left text-[13px] font-normal text-slate-700 shadow-none hover:bg-slate-50 data-[empty=true]:text-slate-400"
+            className={cn(
+              "h-8 w-full justify-start gap-1.5 rounded-md border-slate-200 bg-white px-2 text-left text-[13px] font-normal text-slate-700 shadow-none hover:bg-slate-50 data-[empty=true]:text-slate-400",
+              className
+            )}
           >
             <HugeiconsIcon
               icon={Calendar01Icon}

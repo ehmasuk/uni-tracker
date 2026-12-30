@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Spinner } from "@/components/ui/spinner"
 
 type AccountMenuProps = {
   name?: string | null
@@ -34,19 +35,37 @@ export function AccountMenu({
   email,
   signOutAction,
 }: AccountMenuProps) {
+  const [isSigningOut, setIsSigningOut] = React.useState(false)
+
+  async function handleSignOut() {
+    if (isSigningOut) return
+    setIsSigningOut(true)
+    try {
+      await signOutAction()
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
           <button
             type="button"
-            className="flex h-8 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-2 pl-1 text-xs font-medium text-slate-700 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+            disabled={isSigningOut}
+            aria-busy={isSigningOut}
+            className="flex h-8 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-2 pl-1 text-xs font-medium text-slate-700 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500/30 disabled:pointer-events-none disabled:opacity-70"
           >
             <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[10px] font-semibold text-indigo-700">
-              {getInitials(name, email)}
+              {isSigningOut ? (
+                <Spinner className="size-3.5 text-indigo-600" />
+              ) : (
+                getInitials(name, email)
+              )}
             </span>
             <span className="hidden max-w-[140px] truncate lg:inline">
-              {name ?? email ?? "Account"}
+              {isSigningOut ? "Signing out..." : (name ?? email ?? "Account")}
             </span>
             <HugeiconsIcon
               icon={ChevronDownIcon}
@@ -75,15 +94,20 @@ export function AccountMenu({
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={() => void signOutAction()}
+          onClick={() => void handleSignOut()}
+          disabled={isSigningOut}
           className="text-slate-700"
         >
-          <HugeiconsIcon
-            icon={Logout01Icon}
-            strokeWidth={1.8}
-            className="size-4 text-slate-400"
-          />
-          Sign out
+          {isSigningOut ? (
+            <Spinner className="size-4 text-slate-400" />
+          ) : (
+            <HugeiconsIcon
+              icon={Logout01Icon}
+              strokeWidth={1.8}
+              className="size-4 text-slate-400"
+            />
+          )}
+          {isSigningOut ? "Signing out..." : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

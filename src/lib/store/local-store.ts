@@ -1,8 +1,10 @@
 import {
   createDefaultSnapshot,
   DEFAULT_APPLIED_DATE_STATUS_KEYS,
+  migrateApplyViaBothToVpd,
   migrateIeltsToLanguage,
   migrateLateArrivalAndDeferralToLongText,
+  pruneRemovedDefaultStatuses,
   removePriorityColumn,
 } from "@/lib/store/defaults"
 import {
@@ -87,9 +89,13 @@ export class LocalStore implements TrackerStore {
       if (!parsed.success) return createDefaultSnapshot()
 
       const seeded = seedAppliedDateApplicability(parsed.data)
-      const migrated = migrateIeltsToLanguage(
-        removePriorityColumn(
-          migrateLateArrivalAndDeferralToLongText(seeded)
+      const migrated = pruneRemovedDefaultStatuses(
+        migrateIeltsToLanguage(
+          removePriorityColumn(
+            migrateLateArrivalAndDeferralToLongText(
+              migrateApplyViaBothToVpd(seeded)
+            )
+          )
         )
       )
       if (migrated !== parsed.data) {

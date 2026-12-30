@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { ColumnManager } from "@/components/columns/column-manager"
 import { TrackerTable } from "@/components/table/tracker-table"
+import { TrackerLoading } from "@/components/table/tracker-loading"
 import { StatusManager } from "@/components/statuses/status-manager"
 import { createDefaultSnapshot } from "@/lib/store/defaults"
 import { localStore, GUEST_STORAGE_KEY } from "@/lib/store/local-store"
@@ -28,6 +29,7 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
   const [statusesOpen, setStatusesOpen] = React.useState(false)
   const [columnsOpen, setColumnsOpen] = React.useState(false)
   const [filters, setFilters] = React.useState<FilterState>(EMPTY_FILTERS)
+  const [isLoading, setIsLoading] = React.useState(true)
   const hydrated = React.useRef(false)
   const importChecked = React.useRef(false)
   const prevUserId = React.useRef<string | null>(null)
@@ -68,13 +70,22 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
         const cached = userCache.get(session.user.id)
         if (cached) {
           setSnapshot(cached)
+          setIsLoading(false)
+        } else {
+          setIsLoading(true)
         }
-        const loaded = await remoteStore.load()
-        if (!cancelled) {
-          hydrated.current = true
-          userCache.set(session.user.id, loaded)
-          setSnapshot(loaded)
-          void handleImportGuest()
+        try {
+          const loaded = await remoteStore.load()
+          if (!cancelled) {
+            hydrated.current = true
+            userCache.set(session.user.id, loaded)
+            setSnapshot(loaded)
+            void handleImportGuest()
+          }
+        } catch {
+          if (!cancelled) toast("Could not load your tracker data")
+        } finally {
+          if (!cancelled) setIsLoading(false)
         }
       } else {
         if (prevUserId.current) {
@@ -82,10 +93,17 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
         }
         setUserId(null)
         setStore(localStore)
-        const loaded = await localStore.load()
-        if (!cancelled) {
-          hydrated.current = true
-          setSnapshot(loaded)
+        setIsLoading(true)
+        try {
+          const loaded = await localStore.load()
+          if (!cancelled) {
+            hydrated.current = true
+            setSnapshot(loaded)
+          }
+        } catch {
+          if (!cancelled) toast("Could not load your tracker data")
+        } finally {
+          if (!cancelled) setIsLoading(false)
         }
       }
       prevUserId.current = session?.user?.id ?? null
@@ -288,6 +306,10 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
     [snapshot, store, userId]
   )
 
+  if (isLoading) {
+    return <TrackerLoading />
+  }
+
   return (
     <>
       <TrackerTable
@@ -298,8 +320,8 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
         onCellChange={(applicationKey, column, value) =>
           handleCellChange(applicationKey, column, value)
         }
-        onDelete={(applicationKey) => void handleDelete(applicationKey)}
-        onDuplicate={(applicationKey) => void handleDuplicate(applicationKey)}
+        onDelete={handleDelete}
+        onDuplicate={handleDuplicate}
         onOpenStatuses={() => setStatusesOpen(true)}
         onOpenColumns={() => setColumnsOpen(true)}
         filters={filters}

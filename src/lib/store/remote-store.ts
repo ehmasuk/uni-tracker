@@ -22,17 +22,23 @@ import {
   updateColumnAction,
 } from "@/server/actions/tracker"
 import {
+  migrateApplyViaBothToVpd,
   migrateIeltsToLanguage,
   migrateLateArrivalAndDeferralToLongText,
+  pruneRemovedDefaultStatuses,
   removePriorityColumn,
 } from "@/lib/store/defaults"
 import type { TrackerStore } from "@/lib/store/tracker-store"
 
 export class RemoteStore implements TrackerStore {
   async load(): Promise<TrackerSnapshot> {
-    return migrateIeltsToLanguage(
-      removePriorityColumn(
-        migrateLateArrivalAndDeferralToLongText(await getSnapshotAction())
+    return pruneRemovedDefaultStatuses(
+      migrateIeltsToLanguage(
+        removePriorityColumn(
+          migrateLateArrivalAndDeferralToLongText(
+            migrateApplyViaBothToVpd(await getSnapshotAction())
+          )
+        )
       )
     )
   }

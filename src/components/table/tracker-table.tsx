@@ -1,11 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { format, isValid } from "date-fns"
+import { format, isBefore, isValid, startOfDay } from "date-fns"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowUpDownIcon,
-  BellIcon,
   Cancel01Icon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -44,6 +43,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { DatePicker } from "@/components/ui/date-picker"
 import { NewApplicationDialog } from "@/components/table/new-application-dialog"
@@ -106,6 +106,34 @@ function parseDateValue(value: string): Date | null {
 function formatDateDisplay(value: string): string {
   const date = parseDateValue(value)
   return date ? format(date, "MMMM do, yyyy") : value
+}
+
+function dateToneClass(columnKey: string, value: string): string | undefined {
+  if (columnKey === "applied-date") return "text-fuchsia-600"
+  if (columnKey !== "start-date" && columnKey !== "end-date") return undefined
+  const date = parseDateValue(value)
+  if (!date) return undefined
+  return isBefore(date, startOfDay(new Date()))
+    ? "text-red-600"
+    : "text-emerald-600"
+}
+
+function dropdownToneClass(
+  columnKey: string,
+  value: string
+): string | undefined {
+  const normalized = value.trim().toLowerCase()
+  if (columnKey === "type") {
+    if (normalized === "restricted") return "text-red-600"
+    if (normalized === "non restricted") return "text-emerald-600"
+    return undefined
+  }
+  if (columnKey === "apply-via") {
+    if (normalized === "uni-assist") return "text-blue-600"
+    if (normalized === "website") return "text-emerald-600"
+    if (normalized === "vpd") return "text-amber-600"
+  }
+  return undefined
 }
 
 function formatUpdatedLabel(timestamp: number, reference: number): string {
@@ -366,10 +394,11 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
       options.map((option) => [option, option === "" ? "—" : option])
     )
     const isEmpty = value === undefined || value === ""
+    const selectedValue = typeof value === "string" ? value : ""
     return (
       <Select
         items={items}
-        value={typeof value === "string" ? value : ""}
+        value={selectedValue}
         onValueChange={(next) => {
           if (typeof next === "string") void commit(next)
         }}
@@ -379,14 +408,22 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
           className="h-8 w-full rounded-md border-transparent bg-transparent px-1.5 text-[13px] font-normal text-slate-700 shadow-none hover:bg-slate-100/70 focus-visible:border-transparent focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500/30 [&_svg]:text-slate-400"
           aria-label={column.name}
         >
-          <SelectValue className={cn(isEmpty && "text-slate-300")} />
+          <SelectValue
+            className={cn(
+              isEmpty && "text-slate-300",
+              !isEmpty && dropdownToneClass(column.key, selectedValue)
+            )}
+          />
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
             <SelectItem
               key={option}
               value={option}
-              className={cn(option === "" && "text-slate-400")}
+              className={cn(
+                option === "" && "text-slate-400",
+                dropdownToneClass(column.key, option)
+              )}
             >
               {option === "" ? "—" : option}
             </SelectItem>
@@ -424,6 +461,11 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
         <DatePicker
           selected={parseDateValue(typeof value === "string" ? value : "")}
           onSelect={(next) => commit(next ? format(next, "yyyy-MM-dd") : "")}
+          className={
+            typeof value === "string" && value !== ""
+              ? dateToneClass(column.key, value)
+              : undefined
+          }
         />
       )
     }
@@ -431,15 +473,20 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
       <Input
         {...commonProps}
         type={column.type === "number" ? "number" : "text"}
-        className="h-8 w-full px-2 text-[13px] shadow-none"
+        className={cn(
+          "h-8 w-full px-2 text-[13px] shadow-none",
+          column.key === "university" && "font-semibold"
+        )}
       />
     )
   }
 
   const isEmpty = value === undefined || value === ""
+  const isDateValue =
+    !isEmpty && column.type === "date" && typeof value === "string"
   const display = isEmpty
     ? "—"
-    : column.type === "date" && typeof value === "string"
+    : isDateValue
       ? formatDateDisplay(value)
       : String(value)
   const isSafeLink = !isEmpty && column.type === "link" && isHttpUrl(display)
@@ -451,7 +498,8 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
       title={isEmpty ? undefined : display}
       className={cn(
         "flex min-h-8 w-full cursor-text items-center truncate rounded-md px-1.5 text-[13px] text-slate-700 outline-none transition-colors hover:bg-slate-100/70 focus-visible:ring-2 focus-visible:ring-indigo-500/30",
-        isEmpty && "text-slate-300"
+        isEmpty && "text-slate-300",
+        isDateValue && dateToneClass(column.key, value)
       )}
       onClick={() => setEditing(true)}
       onKeyDown={(event) => {
@@ -472,7 +520,14 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
           {display}
         </a>
       ) : (
-        <span className="truncate">{display}</span>
+        <span
+          className={cn(
+            "truncate",
+            column.key === "university" && !isEmpty && "font-semibold text-slate-800"
+          )}
+        >
+          {display}
+        </span>
       )}
     </div>
   )
@@ -491,8 +546,8 @@ export type TrackerTableProps = {
     column: TrackerColumn,
     value: CellValue
   ) => boolean | Promise<boolean>
-  onDelete: (applicationKey: string) => void
-  onDuplicate: (applicationKey: string) => void
+  onDelete: (applicationKey: string) => void | Promise<void>
+  onDuplicate: (applicationKey: string) => void | Promise<void>
   onOpenStatuses: () => void
   onOpenColumns: () => void
   filters: FilterState
@@ -521,6 +576,10 @@ export function TrackerTable({
   const [now, setNow] = React.useState(() => Date.now())
   const [createOpen, setCreateOpen] = React.useState(false)
   const [createStatusKey, setCreateStatusKey] = React.useState<string | undefined>()
+  const [pendingRowAction, setPendingRowAction] = React.useState<{
+    applicationKey: string
+    action: "duplicate" | "delete"
+  } | null>(null)
   // Status is chosen explicitly in the New application dialog; no preselection
   // unless the dialog was opened from a specific status group.
   const searchRef = React.useRef<HTMLInputElement>(null)
@@ -571,27 +630,6 @@ export function TrackerTable({
   const filterChoices = React.useMemo(() => filterOptions(snapshot), [snapshot])
   const filtersActive = hasActiveFilters(filters)
 
-  const statusCounts = React.useMemo(() => {
-    const counts: Record<string, number> = {}
-    for (const app of activeApplications) {
-      counts[app.statusKey] = (counts[app.statusKey] ?? 0) + 1
-    }
-    return counts
-  }, [activeApplications])
-
-  const headerStatuses = React.useMemo(() => {
-    const picked: Status[] = []
-    for (const key of ["enlisted", "applied"]) {
-      const status = statuses.find((item) => item.key === key)
-      if (status) picked.push(status)
-    }
-    for (const status of statuses) {
-      if (picked.length >= 2) break
-      if (!picked.some((item) => item.key === status.key)) picked.push(status)
-    }
-    return picked.slice(0, 2)
-  }, [statuses])
-
   const groups = React.useMemo(
     () =>
       statuses
@@ -626,6 +664,23 @@ export function TrackerTable({
   function openCreateDialog(statusKey?: string) {
     setCreateStatusKey(statusKey)
     setCreateOpen(true)
+  }
+
+  async function handleRowAction(
+    applicationKey: string,
+    action: "duplicate" | "delete"
+  ) {
+    if (pendingRowAction) return
+    setPendingRowAction({ applicationKey, action })
+    try {
+      if (action === "duplicate") {
+        await onDuplicate(applicationKey)
+      } else {
+        await onDelete(applicationKey)
+      }
+    } finally {
+      setPendingRowAction(null)
+    }
   }
 
   async function handleCreate(
@@ -698,91 +753,116 @@ export function TrackerTable({
           </TableCell>
         </TableRow>
         {!isCollapsed
-          ? rows.map((app) => (
-              <TableRow
-                key={app.key}
-                className="group tracker-status-row border-0"
-                style={{ "--status-accent": status.color } as React.CSSProperties}
-              >
-                {columns.map((column, index) => (
-                  <React.Fragment key={column.key}>
-                    <TableCell
-                      className={cn(
-                        "border-b border-slate-100 py-3.5 align-middle",
-                        columnWidthClass(column),
-                        index === 0
-                          ? cn(stickyFirstColumnClass, "pr-4")
-                          : "px-4"
-                      )}
-                      style={
-                        index === 0
-                          ? { borderLeftColor: status.color }
-                          : undefined
-                      }
-                    >
-                      <EditableCell
-                        column={column}
-                        value={app.values[column.key]}
-                        applicable={
-                          column.statusKeys.length === 0 ||
-                          column.statusKeys.includes(app.statusKey)
+          ? rows.map((app) => {
+              const pendingAction =
+                pendingRowAction?.applicationKey === app.key
+                  ? pendingRowAction.action
+                  : null
+              const rowBusy = pendingAction !== null
+              const isDuplicating = pendingAction === "duplicate"
+              const isDeleting = pendingAction === "delete"
+              return (
+                <TableRow
+                  key={app.key}
+                  className="group tracker-status-row border-0"
+                  style={{ "--status-accent": status.color } as React.CSSProperties}
+                >
+                  {columns.map((column, index) => (
+                    <React.Fragment key={column.key}>
+                      <TableCell
+                        className={cn(
+                          "border-b border-slate-100 py-3.5 align-middle",
+                          columnWidthClass(column),
+                          index === 0
+                            ? cn(stickyFirstColumnClass, "pr-4")
+                            : "px-4"
+                        )}
+                        style={
+                          index === 0
+                            ? { borderLeftColor: status.color }
+                            : undefined
                         }
-                        onCommit={(value) => onCellChange(app.key, column, value)}
-                      />
-                    </TableCell>
-                    {index === 0 ? (
-                      <TableCell className="min-w-[150px] border-b border-slate-100 px-4 py-3.5 align-middle">
-                        <MoveToMenu
-                          currentStatus={statuses.find(
-                            (item) => item.key === app.statusKey
-                          )}
-                          statuses={statuses}
-                          onMove={(nextStatusKey) =>
-                            void onMove(app.key, nextStatusKey)
+                      >
+                        <EditableCell
+                          column={column}
+                          value={app.values[column.key]}
+                          applicable={
+                            column.statusKeys.length === 0 ||
+                            column.statusKeys.includes(app.statusKey)
+                          }
+                          onCommit={(value) =>
+                            onCellChange(app.key, column, value)
                           }
                         />
                       </TableCell>
-                    ) : null}
-                  </React.Fragment>
-                ))}
-                <TableCell className="w-[80px] border-b border-slate-100 px-2 py-3.5 text-right align-middle sm:w-[196px] sm:border-l sm:border-slate-200/70 sm:px-3">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      aria-label={`Duplicate ${app.values.university || "application"}`}
-                      title="Duplicate application"
-                      onClick={() => onDuplicate(app.key)}
-                      className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:border-indigo-400 focus-visible:ring-indigo-500/20 sm:w-auto sm:px-2.5"
-                    >
-                      <HugeiconsIcon
-                        icon={Copy01Icon}
-                        strokeWidth={1.8}
-                        className="size-3.5"
-                      />
-                      <span className="hidden sm:inline">Duplicate</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      aria-label={`Delete ${app.values.university || "application"}`}
-                      title="Delete application"
-                      onClick={() => onDelete(app.key)}
-                      className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-xs hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:border-red-400 focus-visible:ring-red-500/20 sm:w-auto sm:px-2.5"
-                    >
-                      <HugeiconsIcon
-                        icon={Delete02Icon}
-                        strokeWidth={1.8}
-                        className="size-3.5"
-                      />
-                      <span className="hidden sm:inline">Delete</span>
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
+                      {index === 0 ? (
+                        <TableCell className="min-w-[150px] border-b border-slate-100 px-4 py-3.5 align-middle">
+                          <MoveToMenu
+                            currentStatus={statuses.find(
+                              (item) => item.key === app.statusKey
+                            )}
+                            statuses={statuses}
+                            onMove={(nextStatusKey) =>
+                              void onMove(app.key, nextStatusKey)
+                            }
+                          />
+                        </TableCell>
+                      ) : null}
+                    </React.Fragment>
+                  ))}
+                  <TableCell className="w-[80px] border-b border-slate-100 px-2 py-3.5 text-right align-middle sm:w-[196px] sm:border-l sm:border-slate-200/70 sm:px-3">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        aria-label={`Duplicate ${app.values.university || "application"}`}
+                        aria-busy={isDuplicating}
+                        title="Duplicate application"
+                        disabled={rowBusy}
+                        onClick={() =>
+                          void handleRowAction(app.key, "duplicate")
+                        }
+                        className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:border-indigo-400 focus-visible:ring-indigo-500/20 sm:w-auto sm:px-2.5"
+                      >
+                        {isDuplicating ? (
+                          <Spinner className="size-3.5 text-slate-500" />
+                        ) : (
+                          <HugeiconsIcon
+                            icon={Copy01Icon}
+                            strokeWidth={1.8}
+                            className="size-3.5"
+                          />
+                        )}
+                        <span className="hidden sm:inline">Duplicate</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        aria-label={`Delete ${app.values.university || "application"}`}
+                        aria-busy={isDeleting}
+                        title="Delete application"
+                        disabled={rowBusy}
+                        onClick={() => void handleRowAction(app.key, "delete")}
+                        className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-xs hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:border-red-400 focus-visible:ring-red-500/20 sm:w-auto sm:px-2.5"
+                      >
+                        {isDeleting ? (
+                          <Spinner className="size-3.5 text-red-600" />
+                        ) : (
+                          <HugeiconsIcon
+                            icon={Delete02Icon}
+                            strokeWidth={1.8}
+                            className="size-3.5"
+                          />
+                        )}
+                        <span className="hidden sm:inline">Delete</span>
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )
+            })
           : null}
       </React.Fragment>
     )
@@ -837,43 +917,6 @@ export function TrackerTable({
           </div>
 
           <div className="flex min-w-0 flex-none items-center justify-end gap-2 sm:flex-1">
-            <div className="hidden items-center gap-1.5 lg:flex">
-              {headerStatuses.map((status) => (
-                <span
-                  key={status.key}
-                  className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-medium whitespace-nowrap text-slate-600"
-                >
-                  {status.name}: {statusCounts[status.key] ?? 0}
-                </span>
-              ))}
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Notifications"
-                    className="rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-                  >
-                    <HugeiconsIcon
-                      icon={BellIcon}
-                      strokeWidth={1.8}
-                      className="size-4"
-                    />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="w-64">
-                <div className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-slate-700">
-                  Notifications
-                </div>
-                <div className="px-2.5 pb-1.5 text-xs text-slate-500">
-                  You&apos;re all caught up.
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
             {authControls ?? <GuestProfileMenu />}
           </div>
         </header>
@@ -975,7 +1018,7 @@ export function TrackerTable({
                     <React.Fragment key={column.key}>
                       <TableHead
                         className={cn(
-                          "sticky top-0 h-10 border-b border-slate-200 bg-white px-4 text-[12px] font-medium text-slate-500",
+                          "sticky top-0 h-10 border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500",
                           columnWidthClass(column),
                           index === 0
                             ? cn(
@@ -997,7 +1040,7 @@ export function TrackerTable({
                         </span>
                       </TableHead>
                       {index === 0 ? (
-                        <TableHead className="sticky top-0 z-20 h-10 min-w-[150px] border-b border-slate-200 bg-white px-4 text-[12px] font-medium text-slate-500">
+                        <TableHead className="sticky top-0 z-20 h-10 min-w-[150px] border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500">
                           <span className="inline-flex items-center gap-1.5">
                             Status
                             <HugeiconsIcon
@@ -1011,7 +1054,7 @@ export function TrackerTable({
                       ) : null}
                     </React.Fragment>
                   ))}
-                  <TableHead className="sticky top-0 z-20 h-10 w-[80px] border-b border-slate-200 bg-white px-2 text-right text-[12px] font-medium text-slate-500 sm:w-[196px] sm:border-l sm:border-slate-200/70 sm:px-3">
+                  <TableHead className="sticky top-0 z-20 h-10 w-[80px] border-b border-slate-200 bg-white px-2 text-center text-[12px] font-medium text-slate-500 sm:w-[196px] sm:border-l sm:border-slate-200/70 sm:px-3">
                     Actions
                   </TableHead>
                 </TableRow>

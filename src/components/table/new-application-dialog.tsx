@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { cn } from "cn"
 import type { CellValue, Status, TrackerColumn } from "@/lib/types"
 import { validateCellValue } from "@/lib/validation"
@@ -318,8 +319,10 @@ export function NewApplicationDialog({
             <Button
               type="submit"
               disabled={submitting}
+              aria-busy={submitting}
               className="bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
             >
+              {submitting ? <Spinner className="size-3.5" /> : null}
               {submitting ? "Adding..." : "Add application"}
             </Button>
           </DialogFooter>

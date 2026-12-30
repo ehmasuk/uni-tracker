@@ -1,6 +1,16 @@
 "use client"
 
 import * as React from "react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import {
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  CheckListIcon,
+  Delete02Icon,
+  PencilEdit01Icon,
+  PlusSignIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -20,20 +30,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { cn } from "cn"
 import type { Application, Status, TrackerSnapshot } from "@/lib/types"
 import { LIMITS } from "@/lib/validation"
 
 const STATUS_COLORS = [
-  "#2563eb",
-  "#0891b2",
-  "#dc2626",
-  "#d97706",
-  "#7c3aed",
-  "#16a34a",
-  "#991b1b",
-  "#64748b",
-]
+  { name: "Blue", value: "#2563eb" },
+  { name: "Cyan", value: "#0891b2" },
+  { name: "Red", value: "#dc2626" },
+  { name: "Amber", value: "#d97706" },
+  { name: "Violet", value: "#7c3aed" },
+  { name: "Green", value: "#16a34a" },
+  { name: "Maroon", value: "#991b1b" },
+  { name: "Slate", value: "#64748b" },
+] as const
 
+const DEFAULT_STATUS_COLOR: string = STATUS_COLORS[0].value
+const STATUS_COLOR_VALUES = new Set<string>(
+  STATUS_COLORS.map((color) => color.value)
+)
 const POSITION_STEP = 1000
 
 type StatusManagerProps = {
@@ -62,6 +77,51 @@ function uniqueStatusKey(name: string, existing: Status[]): string {
   return key
 }
 
+function ColorSwatches({
+  value,
+  onChange,
+  label,
+}: {
+  value: string
+  onChange: (color: string) => void
+  label: string
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex flex-wrap items-center gap-1.5 sm:gap-2"
+    >
+      {STATUS_COLORS.map((color) => {
+        const selected = value.toLowerCase() === color.value
+        return (
+          <button
+            key={color.value}
+            type="button"
+            aria-label={color.name}
+            aria-pressed={selected}
+            title={color.name}
+            onClick={() => onChange(color.value)}
+            className={cn(
+              "relative flex size-6 items-center justify-center rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-2 sm:size-7",
+              selected && "ring-2 ring-slate-400 ring-offset-2"
+            )}
+            style={{ backgroundColor: color.value }}
+          >
+            {selected ? (
+              <HugeiconsIcon
+                icon={Tick02Icon}
+                strokeWidth={2.4}
+                className="size-3 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)] sm:size-3.5"
+              />
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export function StatusManager({
   open,
   onOpenChange,
@@ -69,34 +129,40 @@ export function StatusManager({
   onChange,
 }: StatusManagerProps) {
   const [editingKey, setEditingKey] = React.useState<string | null>(null)
-  const [draft, setDraft] = React.useState<EditDraft>({ name: "", color: STATUS_COLORS[0] })
+  const [draft, setDraft] = React.useState<EditDraft>({
+    name: "",
+    color: DEFAULT_STATUS_COLOR,
+  })
   const [newName, setNewName] = React.useState("")
-  const [newColor, setNewColor] = React.useState(STATUS_COLORS[0])
+  const [newColor, setNewColor] = React.useState(DEFAULT_STATUS_COLOR)
   const [error, setError] = React.useState<string | null>(null)
-  const [pendingDeleteKey, setPendingDeleteKey] = React.useState<string | null>(null)
+  const [pendingDeleteKey, setPendingDeleteKey] = React.useState<string | null>(
+    null
+  )
   const [destinationKey, setDestinationKey] = React.useState<string>("")
 
   const statuses = React.useMemo(
-    () => snapshot.statuses.filter((s) => !s.deletedAt).sort((a, b) => a.position - b.position),
+    () =>
+      snapshot.statuses
+        .filter((s) => !s.deletedAt)
+        .sort((a, b) => a.position - b.position),
     [snapshot.statuses]
   )
 
   const rowCounts = React.useMemo(
     () =>
-      snapshot.applications.reduce<Record<string, { active: number; trashed: number }>>(
-        (acc, app) => {
-          const count = acc[app.statusKey] || { active: 0, trashed: 0 }
-          if (app.deletedAt) count.trashed += 1
-          else count.active += 1
-          acc[app.statusKey] = count
-          return acc
-        },
-        {}
-      ),
+      snapshot.applications.reduce<Record<string, number>>((acc, app) => {
+        if (app.deletedAt) return acc
+        acc[app.statusKey] = (acc[app.statusKey] ?? 0) + 1
+        return acc
+      }, {}),
     [snapshot.applications]
   )
 
   const pendingDelete = statuses.find((s) => s.key === pendingDeleteKey) || null
+  const pendingDeleteCount = pendingDeleteKey
+    ? (rowCounts[pendingDeleteKey] ?? 0)
+    : 0
   const destinationOptions = statuses.filter((s) => s.key !== pendingDeleteKey)
 
   function resetFeedback() {
@@ -126,10 +192,13 @@ export function StatusManager({
     const newStatus: Status = {
       key: uniqueStatusKey(trimmed, snapshot.statuses),
       name: trimmed,
-      color: STATUS_COLORS.includes(newColor) ? newColor : STATUS_COLORS[0],
+      color: STATUS_COLOR_VALUES.has(newColor)
+        ? newColor
+        : DEFAULT_STATUS_COLOR,
       position:
-        (statuses.length > 0 ? Math.max(...statuses.map((s) => s.position)) : 0) +
-        POSITION_STEP,
+        (statuses.length > 0
+          ? Math.max(...statuses.map((s) => s.position))
+          : 0) + POSITION_STEP,
       deletedAt: null,
     }
     apply({ ...snapshot, statuses: [...snapshot.statuses, newStatus] })
@@ -140,6 +209,11 @@ export function StatusManager({
     resetFeedback()
     setEditingKey(status.key)
     setDraft({ name: status.name, color: status.color })
+  }
+
+  function cancelEditing() {
+    setEditingKey(null)
+    resetFeedback()
   }
 
   function handleSave(key: string) {
@@ -187,14 +261,16 @@ export function StatusManager({
     const status = statuses.find((s) => s.key === key)
     if (!status) return
 
-    const counts = rowCounts[key] || { active: 0, trashed: 0 }
-    if (counts.active + counts.trashed === 0) {
-      softDeleteStatus(key)
+    const count = rowCounts[key] ?? 0
+    if (count === 0) {
+      deleteStatus(key)
       return
     }
 
     if (statuses.length <= 1) {
-      setError("Add another status before deleting this one so its applications can be moved.")
+      setError(
+        "Add another status before deleting this one so its applications can be moved."
+      )
       return
     }
 
@@ -202,11 +278,13 @@ export function StatusManager({
     setPendingDeleteKey(key)
   }
 
-  function softDeleteStatus(key: string, destination?: string) {
+  function deleteStatus(key: string, destination?: string) {
     const next: TrackerSnapshot = { ...snapshot }
 
     if (destination) {
-      const remaining = snapshot.applications.filter((a) => a.statusKey !== key)
+      const remaining = snapshot.applications.filter(
+        (a) => a.statusKey !== key
+      )
       const destPositions = remaining
         .filter((a) => a.statusKey === destination)
         .map((a) => a.position)
@@ -237,7 +315,7 @@ export function StatusManager({
 
   function handleConfirmDelete() {
     if (!pendingDeleteKey || !destinationKey) return
-    softDeleteStatus(pendingDeleteKey, destinationKey)
+    deleteStatus(pendingDeleteKey, destinationKey)
     setPendingDeleteKey(null)
     setDestinationKey("")
   }
@@ -245,186 +323,275 @@ export function StatusManager({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Statuses</DialogTitle>
-            <DialogDescription>
-              Add, rename, recolor, reorder, and delete status groups.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+          <div className="flex shrink-0 items-start gap-3 border-b border-slate-100 px-6 pt-6 pb-5 pr-14">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 ring-inset">
+              <HugeiconsIcon
+                icon={CheckListIcon}
+                strokeWidth={1.8}
+                className="size-5"
+              />
+            </div>
+            <DialogHeader className="gap-1">
+              <DialogTitle className="text-base font-semibold text-slate-900">
+                Manage statuses
+              </DialogTitle>
+              <DialogDescription className="text-[13px] leading-relaxed text-slate-500">
+                Reorder, rename, or recolor the stages of your application
+                pipeline.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
 
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4">
+            {error ? (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            ) : null}
 
-          <div className="space-y-2">
-            {statuses.map((status, index) => {
-              const isEditing = editingKey === status.key
-              const counts = rowCounts[status.key] || { active: 0, trashed: 0 }
-              return (
-                <div
-                  key={status.key}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-input bg-input/50 p-2.5"
-                >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    disabled={index === 0}
-                    aria-label={`Move ${status.name} up`}
-                    onClick={() => handleReorder(status.key, -1)}
-                  >
-                    ▲
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    disabled={index === statuses.length - 1}
-                    aria-label={`Move ${status.name} down`}
-                    onClick={() => handleReorder(status.key, 1)}
-                  >
-                    ▼
-                  </Button>
+            {statuses.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center">
+                <p className="text-sm font-medium text-slate-700">
+                  No statuses yet
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Add a status below to start organizing your applications.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {statuses.map((status, index) => {
+                  const isEditing = editingKey === status.key
+                  const count = rowCounts[status.key] ?? 0
 
-                  {isEditing ? (
-                    <>
-                      <Input
-                        value={draft.name}
-                        onChange={(e) =>
-                          setDraft((prev) => ({ ...prev, name: e.target.value }))
-                        }
-                        className="min-w-28 flex-1 text-sm"
-                        aria-label="Status name"
-                        placeholder="Status name"
-                      />
-                      <Select
-                        value={draft.color}
-                        onValueChange={(next) => {
-                          if (typeof next === "string") {
-                            setDraft((prev) => ({ ...prev, color: next }))
-                          }
-                        }}
+                  if (isEditing) {
+                    return (
+                      <div
+                        key={status.key}
+                        className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"
                       >
-                        <SelectTrigger size="sm" className="w-28" aria-label="Status color">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {STATUS_COLORS.map((color) => (
-                            <SelectItem key={color} value={color}>
-                              <span className="flex items-center gap-2">
-                                <span
-                                  className="size-3 rounded-full"
-                                  style={{ backgroundColor: color }}
-                                />
-                                {color}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Button type="button" size="sm" onClick={() => handleSave(status.key)}>
-                        Save
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setEditingKey(null)
-                          resetFeedback()
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                    </>
-                  ) : (
-                    <>
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="h-8 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: draft.color }}
+                          />
+                          <Input
+                            value={draft.name}
+                            autoFocus
+                            onChange={(event) => {
+                              setDraft((prev) => ({
+                                ...prev,
+                                name: event.target.value,
+                              }))
+                              resetFeedback()
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter") {
+                                event.preventDefault()
+                                handleSave(status.key)
+                              }
+                              if (event.key === "Escape") {
+                                cancelEditing()
+                              }
+                            }}
+                            className="h-8 flex-1 bg-white text-[13px] font-medium"
+                            aria-label={`Name for ${status.name}`}
+                            placeholder="Status name"
+                          />
+                        </div>
+                        <div className="space-y-3 sm:pl-4">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="text-[11px] font-medium text-slate-500">
+                              Color
+                            </span>
+                            <ColorSwatches
+                              value={draft.color}
+                              onChange={(color) => {
+                                setDraft((prev) => ({ ...prev, color }))
+                                resetFeedback()
+                              }}
+                              label={`Color for ${status.name}`}
+                            />
+                          </div>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onClick={cancelEditing}
+                              className="h-7 rounded-lg border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              onClick={() => handleSave(status.key)}
+                              className="h-7 rounded-lg px-3 text-[11px] font-medium"
+                            >
+                              Save changes
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  return (
+                    <div
+                      key={status.key}
+                      className="flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300/80 hover:bg-slate-50/60"
+                    >
+                      <div className="flex shrink-0 flex-col items-center gap-0.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          disabled={index === 0}
+                          aria-label={`Move ${status.name} up`}
+                          title="Move up"
+                          onClick={() => handleReorder(status.key, -1)}
+                          className="size-5 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-25"
+                        >
+                          <HugeiconsIcon
+                            icon={ArrowUp01Icon}
+                            strokeWidth={2}
+                            className="size-3.5"
+                          />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          disabled={index === statuses.length - 1}
+                          aria-label={`Move ${status.name} down`}
+                          title="Move down"
+                          onClick={() => handleReorder(status.key, 1)}
+                          className="size-5 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-25"
+                        >
+                          <HugeiconsIcon
+                            icon={ArrowDown01Icon}
+                            strokeWidth={2}
+                            className="size-3.5"
+                          />
+                        </Button>
+                      </div>
+
                       <span
-                        className="size-3 shrink-0 rounded-full"
+                        className="h-9 w-1.5 shrink-0 rounded-full"
                         style={{ backgroundColor: status.color }}
                       />
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                        {status.name}
-                      </span>
-                      {counts.active > 0 || counts.trashed > 0 ? (
-                        <span className="text-xs text-muted-foreground">
-                          ({counts.active}
-                          {counts.trashed > 0 ? `, ${counts.trashed} in trash` : ""})
-                        </span>
-                      ) : null}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => startEditing(status)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => handleDeleteRequest(status.key)}
-                      >
-                        Delete
-                      </Button>
-                    </>
-                  )}
-                </div>
-              )
-            })}
 
-            <div className="flex flex-wrap items-center gap-2 pt-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium text-slate-800">
+                          {status.name}
+                        </div>
+                        <div className="mt-0.5 text-xs text-slate-500">
+                          {count === 0
+                            ? "No applications"
+                            : `${count} ${count === 1 ? "application" : "applications"}`}
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          aria-label={`Edit ${status.name}`}
+                          title="Edit status"
+                          onClick={() => startEditing(status)}
+                          className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:w-auto sm:px-2.5"
+                        >
+                          <HugeiconsIcon
+                            icon={PencilEdit01Icon}
+                            strokeWidth={1.8}
+                            className="size-3.5"
+                          />
+                          <span className="hidden sm:inline">Edit</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          aria-label={`Delete ${status.name}`}
+                          title="Delete status"
+                          onClick={() => handleDeleteRequest(status.key)}
+                          className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-xs hover:border-red-300 hover:bg-red-50 hover:text-red-700 sm:w-auto sm:px-2.5"
+                        >
+                          <HugeiconsIcon
+                            icon={Delete02Icon}
+                            strokeWidth={1.8}
+                            className="size-3.5"
+                          />
+                          <span className="hidden sm:inline">Delete</span>
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0 space-y-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+            <div className="text-xs font-semibold text-slate-700">
+              Add a status
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <Input
                 value={newName}
-                onChange={(e) => {
-                  setNewName(e.target.value)
+                onChange={(event) => {
+                  setNewName(event.target.value)
                   resetFeedback()
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault()
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault()
                     handleAdd()
                   }
                 }}
-                className="min-w-32 flex-1"
-                placeholder="New status name"
+                className="h-9 flex-1 bg-white text-[13px]"
+                placeholder="Status name, e.g. Shortlisted"
                 aria-label="New status name"
               />
-              <Select
-                value={newColor}
-                onValueChange={(next) => {
-                  if (typeof next === "string") setNewColor(next)
-                }}
+              <Button
+                type="button"
+                onClick={handleAdd}
+                className="h-9 gap-1.5 rounded-lg px-3.5 text-xs font-medium"
               >
-                <SelectTrigger size="sm" className="w-28" aria-label="New status color">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_COLORS.map((color) => (
-                    <SelectItem key={color} value={color}>
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="size-3 rounded-full"
-                          style={{ backgroundColor: color }}
-                        />
-                        {color}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button type="button" size="sm" onClick={handleAdd}>
-                + Add status
+                <HugeiconsIcon
+                  icon={PlusSignIcon}
+                  strokeWidth={2}
+                  className="size-3.5"
+                />
+                Add status
               </Button>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs text-slate-500">Color</span>
+              <ColorSwatches
+                value={newColor}
+                onChange={(color) => {
+                  setNewColor(color)
+                  resetFeedback()
+                }}
+                label="New status color"
+              />
             </div>
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <DialogFooter className="flex shrink-0 flex-row items-center justify-between gap-2 border-t border-slate-100 px-6 py-3.5 sm:justify-between">
+            <span className="text-xs text-slate-500">
+              {statuses.length}{" "}
+              {statuses.length === 1 ? "status" : "statuses"}
+            </span>
+            <Button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="h-8 rounded-lg px-4 text-xs font-medium"
+            >
               Done
             </Button>
           </DialogFooter>
@@ -440,12 +607,19 @@ export function StatusManager({
           }
         }}
       >
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
+            <div className="mb-1 flex size-10 items-center justify-center rounded-xl bg-red-50 text-red-600 ring-1 ring-red-100 ring-inset">
+              <HugeiconsIcon
+                icon={Delete02Icon}
+                strokeWidth={1.8}
+                className="size-5"
+              />
+            </div>
             <DialogTitle>Delete status</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="leading-relaxed">
               {pendingDelete
-                ? `Choose a destination for the applications in "${pendingDelete.name}".`
+                ? `Choose where to move the ${pendingDeleteCount} ${pendingDeleteCount === 1 ? "application" : "applications"} in "${pendingDelete.name}" before deleting this status.`
                 : ""}
             </DialogDescription>
           </DialogHeader>
@@ -455,7 +629,10 @@ export function StatusManager({
               if (typeof next === "string") setDestinationKey(next)
             }}
           >
-            <SelectTrigger className="w-full" aria-label="Destination status">
+            <SelectTrigger
+              className="w-full"
+              aria-label="Destination status"
+            >
               <SelectValue placeholder="Select destination status" />
             </SelectTrigger>
             <SelectContent>

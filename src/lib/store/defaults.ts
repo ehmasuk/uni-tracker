@@ -1,18 +1,22 @@
 import type { Status, TrackerColumn, TrackerSnapshot } from "@/lib/types"
 
 const DEFAULT_STATUSES: Status[] = [
-  { key: "enlisted", name: "Enlisted", color: "#2563eb", position: 1000, deletedAt: null },
-  { key: "eligible", name: "Eligible", color: "#0891b2", position: 2000, deletedAt: null },
-  { key: "not-eligible", name: "Not eligible", color: "#dc2626", position: 3000, deletedAt: null },
-  { key: "will-apply", name: "Will apply", color: "#d97706", position: 4000, deletedAt: null },
-  { key: "applied", name: "Applied", color: "#7c3aed", position: 5000, deletedAt: null },
-  { key: "accepted", name: "Accepted", color: "#16a34a", position: 6000, deletedAt: null },
-  { key: "rejected", name: "Rejected", color: "#991b1b", position: 7000, deletedAt: null },
-  { key: "skipped", name: "Skipped", color: "#64748b", position: 8000, deletedAt: null },
+  { key: "will-apply", name: "Will apply", color: "#d97706", position: 1000, deletedAt: null },
+  { key: "applied", name: "Applied", color: "#7c3aed", position: 2000, deletedAt: null },
+  { key: "accepted", name: "Accepted", color: "#16a34a", position: 3000, deletedAt: null },
+  { key: "rejected", name: "Rejected", color: "#991b1b", position: 4000, deletedAt: null },
 ]
+
+const REMOVED_DEFAULT_STATUS_NAMES: Record<string, string> = {
+  enlisted: "Enlisted",
+  eligible: "Eligible",
+  "not-eligible": "Not eligible",
+  skipped: "Skipped",
+}
 
 export const DEFAULT_APPLIED_DATE_STATUS_KEYS = ["applied", "accepted", "rejected"]
 export const LANGUAGE_OPTIONS = ["5.5", "6", "6.5", "7", "7.5", "8", "MOI"]
+export const APPLY_VIA_OPTIONS = ["uni-assist", "Website", "VPD"]
 
 const DEFAULT_COLUMNS: TrackerColumn[] = [
   { key: "university", name: "University", type: "text", builtIn: true, options: [], statusKeys: [], position: 1000, deletedAt: null },
@@ -24,7 +28,7 @@ const DEFAULT_COLUMNS: TrackerColumn[] = [
   { key: "class-start", name: "Class start", type: "date", builtIn: true, options: [], statusKeys: [], position: 7000, deletedAt: null },
   { key: "type", name: "Type", type: "dropdown", builtIn: true, options: ["Restricted", "Non restricted"], statusKeys: [], position: 8000, deletedAt: null },
   { key: "semester-fee", name: "Semester fee", type: "number", builtIn: true, options: [], statusKeys: [], position: 10000, deletedAt: null },
-  { key: "apply-via", name: "Apply via", type: "dropdown", builtIn: true, options: ["uni-assist", "Website", "Both"], statusKeys: [], position: 11000, deletedAt: null },
+  { key: "apply-via", name: "Apply via", type: "dropdown", builtIn: true, options: [...APPLY_VIA_OPTIONS], statusKeys: [], position: 11000, deletedAt: null },
   { key: "ielts", name: "Language", type: "dropdown", builtIn: true, options: [...LANGUAGE_OPTIONS], statusKeys: [], position: 12000, deletedAt: null },
   { key: "late-arrival", name: "Late arrival", type: "long text", builtIn: true, options: [], statusKeys: [], position: 13000, deletedAt: null },
   { key: "deferral", name: "Deferral", type: "long text", builtIn: true, options: [], statusKeys: [], position: 14000, deletedAt: null },
@@ -44,6 +48,28 @@ export function createDefaultSnapshot(): TrackerSnapshot {
     })),
     applications: [],
   }
+}
+
+/** One-time migration: remove the old unused default statuses. */
+export function pruneRemovedDefaultStatuses(
+  snapshot: TrackerSnapshot
+): TrackerSnapshot {
+  const usedStatusKeys = new Set(
+    snapshot.applications
+      .filter((app) => !app.deletedAt)
+      .map((app) => app.statusKey)
+  )
+  let changed = false
+  const statuses = snapshot.statuses.filter((status) => {
+    const removedDefaultName = REMOVED_DEFAULT_STATUS_NAMES[status.key]
+    if (!removedDefaultName) return true
+    // Keep statuses the user renamed or still uses for active applications.
+    if (status.name !== removedDefaultName) return true
+    if (usedStatusKeys.has(status.key)) return true
+    changed = true
+    return false
+  })
+  return changed ? { ...snapshot, statuses } : snapshot
 }
 
 /** One-time migration: remove the Priority column completely. */
@@ -96,6 +122,46 @@ export function migrateIeltsToLanguage(snapshot: TrackerSnapshot): TrackerSnapsh
             values: { ...app.values, ielts: String(value) },
           }
         })
+      : snapshot.applications,
+  }
+}
+
+/** One-time migration: rename the "Both" Apply via option to "VPD". */
+export function migrateApplyViaBothToVpd(
+  snapshot: TrackerSnapshot
+): TrackerSnapshot {
+  const column = snapshot.columns.find(
+    (candidate) => candidate.key === "apply-via" && candidate.builtIn
+  )
+  const needsOptionsMigration = column?.options.includes("Both") ?? false
+  const needsValuesMigration = snapshot.applications.some(
+    (app) => app.values["apply-via"] === "Both"
+  )
+  if (!needsOptionsMigration && !needsValuesMigration) return snapshot
+
+  return {
+    ...snapshot,
+    columns: needsOptionsMigration
+      ? snapshot.columns.map((candidate) =>
+          candidate.key === "apply-via" && candidate.builtIn
+            ? {
+                ...candidate,
+                options: candidate.options.map((option) =>
+                  option === "Both" ? "VPD" : option
+                ),
+              }
+            : candidate
+        )
+      : snapshot.columns,
+    applications: needsValuesMigration
+      ? snapshot.applications.map((app) =>
+          app.values["apply-via"] === "Both"
+            ? {
+                ...app,
+                values: { ...app.values, "apply-via": "VPD" },
+              }
+            : app
+        )
       : snapshot.applications,
   }
 }

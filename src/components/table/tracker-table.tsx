@@ -10,6 +10,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   Copy01Icon,
+  Delete02Icon,
   GraduationCapIcon,
   Search01Icon,
   Tick02Icon,
@@ -566,6 +567,7 @@ export function TrackerTable({
     () => filterApplications(activeApplications, snapshot, filters),
     [activeApplications, snapshot, filters]
   )
+
   const filterChoices = React.useMemo(() => filterOptions(snapshot), [snapshot])
   const filtersActive = hasActiveFilters(filters)
 
@@ -743,37 +745,39 @@ export function TrackerTable({
                     ) : null}
                   </React.Fragment>
                 ))}
-                <TableCell className="w-[72px] border-b border-slate-100 py-3.5 pr-3 pl-1 text-right align-middle">
-                  <div className="flex items-center justify-end gap-0.5">
+                <TableCell className="w-[80px] border-b border-slate-100 px-2 py-3.5 text-right align-middle sm:w-[196px] sm:border-l sm:border-slate-200/70 sm:px-3">
+                  <div className="flex items-center justify-end gap-1.5">
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon-xs"
+                      variant="outline"
+                      size="xs"
                       aria-label={`Duplicate ${app.values.university || "application"}`}
                       title="Duplicate application"
                       onClick={() => onDuplicate(app.key)}
-                      className="rounded-md text-slate-300 hover:bg-slate-100 hover:text-slate-700"
+                      className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:border-indigo-400 focus-visible:ring-indigo-500/20 sm:w-auto sm:px-2.5"
                     >
                       <HugeiconsIcon
                         icon={Copy01Icon}
                         strokeWidth={1.8}
                         className="size-3.5"
                       />
+                      <span className="hidden sm:inline">Duplicate</span>
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon-xs"
+                      variant="outline"
+                      size="xs"
                       aria-label={`Delete ${app.values.university || "application"}`}
                       title="Delete application"
                       onClick={() => onDelete(app.key)}
-                      className="rounded-md text-slate-300 hover:bg-red-50 hover:text-red-600"
+                      className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-xs hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:border-red-400 focus-visible:ring-red-500/20 sm:w-auto sm:px-2.5"
                     >
                       <HugeiconsIcon
-                        icon={Cancel01Icon}
-                        strokeWidth={2}
+                        icon={Delete02Icon}
+                        strokeWidth={1.8}
                         className="size-3.5"
                       />
+                      <span className="hidden sm:inline">Delete</span>
                     </Button>
                   </div>
                 </TableCell>
@@ -1007,8 +1011,8 @@ export function TrackerTable({
                       ) : null}
                     </React.Fragment>
                   ))}
-                  <TableHead className="sticky top-0 z-20 h-10 w-[72px] border-b border-slate-200 bg-white px-0">
-                    <span className="sr-only">Actions</span>
+                  <TableHead className="sticky top-0 z-20 h-10 w-[80px] border-b border-slate-200 bg-white px-2 text-right text-[12px] font-medium text-slate-500 sm:w-[196px] sm:border-l sm:border-slate-200/70 sm:px-3">
+                    Actions
                   </TableHead>
                 </TableRow>
               </TableHeader>

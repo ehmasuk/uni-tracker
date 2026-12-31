@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Add01Icon } from "@hugeicons/core-free-icons"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -183,10 +185,17 @@ export function NewApplicationDialog({
         onOpenChange(next)
       }}
     >
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader className="gap-1.5">
+          <div className="mb-1 flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 ring-inset">
+            <HugeiconsIcon
+              icon={Add01Icon}
+              strokeWidth={2}
+              className="size-5"
+            />
+          </div>
           <DialogTitle>New application</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="leading-relaxed">
             Select a status and enter the university and subject names. All
             three fields are required; you can fill in the remaining details
             from the row after adding.
@@ -203,7 +212,7 @@ export function NewApplicationDialog({
           <div className="grid gap-1.5">
             <Label
               htmlFor="new-application-status"
-              className="text-xs font-medium text-slate-600"
+              className="text-xs font-medium text-slate-700"
             >
               Status <span aria-hidden="true" className="text-red-500">*</span>
             </Label>
@@ -272,7 +281,7 @@ export function NewApplicationDialog({
                 <div key={field.key} className="grid content-start gap-1.5">
                   <Label
                     htmlFor={id}
-                    className="text-xs font-medium text-slate-600"
+                    className="text-xs font-medium text-slate-700"
                   >
                     {field.label}{" "}
                     <span aria-hidden="true" className="text-red-500">*</span>
@@ -307,12 +316,13 @@ export function NewApplicationDialog({
             })}
           </div>
 
-          <DialogFooter className="border-t border-slate-100 pt-4">
+          <DialogFooter className="border-t border-slate-200/80 pt-5">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={submitting}
+              className="h-9 border-slate-200 bg-white px-4 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50"
             >
               Cancel
             </Button>
@@ -320,7 +330,7 @@ export function NewApplicationDialog({
               type="submit"
               disabled={submitting}
               aria-busy={submitting}
-              className="bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
+              className="h-9 gap-1.5 bg-indigo-600 px-4 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
             >
               {submitting ? <Spinner className="size-3.5" /> : null}
               {submitting ? "Adding..." : "Add application"}

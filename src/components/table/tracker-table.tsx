@@ -5,19 +5,17 @@ import { format, isBefore, isValid, startOfDay } from "date-fns"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
-  ArrowUpDownIcon,
   Cancel01Icon,
   ChevronDownIcon,
-  ChevronRightIcon,
   Copy01Icon,
   Delete02Icon,
   GraduationCapIcon,
   LayoutTableIcon,
   Menu01Icon,
+  Route01Icon,
   Search01Icon,
   TagsIcon,
   Tick02Icon,
-  UserIcon,
 } from "@hugeicons/core-free-icons"
 
 import { Button } from "@/components/ui/button"
@@ -69,7 +67,27 @@ import {
 import { isHttpUrl } from "@/lib/validation"
 
 const TOOLBAR_BUTTON_CLASS =
-  "h-8 shrink-0 gap-1.5 rounded-lg border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-none hover:bg-slate-50 hover:text-slate-900"
+  "h-9 shrink-0 gap-1.5 rounded-lg border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+
+const CARD_SHADOW =
+  "shadow-[0_1px_2px_rgba(15,23,42,0.04),0_14px_36px_-18px_rgba(15,23,42,0.16)]"
+
+function subscribeShortcutPlatform() {
+  return () => {}
+}
+
+function getClientShortcutLabel(): string {
+  if (typeof navigator === "undefined") return "⌘K"
+  return /mac|iphone|ipad|ipod/i.test(
+    navigator.platform || navigator.userAgent
+  )
+    ? "⌘K"
+    : "Ctrl K"
+}
+
+function getServerShortcutLabel(): string {
+  return "⌘K"
+}
 
 const DATE_COLUMN_KEYS = new Set([
   "start-date",
@@ -79,21 +97,21 @@ const DATE_COLUMN_KEYS = new Set([
 ])
 
 const STATUS_BADGE_STYLES: Record<string, { badge: string; dot: string }> = {
-  enlisted: { badge: "bg-blue-50 text-blue-700", dot: "bg-blue-500" },
-  eligible: { badge: "bg-cyan-50 text-cyan-700", dot: "bg-cyan-500" },
-  "not-eligible": { badge: "bg-red-50 text-red-700", dot: "bg-red-500" },
-  "will-apply": { badge: "bg-amber-50 text-amber-700", dot: "bg-amber-500" },
-  applied: { badge: "bg-violet-50 text-violet-700", dot: "bg-violet-500" },
-  accepted: { badge: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" },
-  rejected: { badge: "bg-rose-50 text-rose-700", dot: "bg-rose-500" },
-  skipped: { badge: "bg-slate-100 text-slate-600", dot: "bg-slate-400" },
+  enlisted: { badge: "bg-blue-50 text-blue-700 ring-blue-600/15 hover:bg-blue-100/70", dot: "bg-blue-500" },
+  eligible: { badge: "bg-cyan-50 text-cyan-700 ring-cyan-600/15 hover:bg-cyan-100/70", dot: "bg-cyan-500" },
+  "not-eligible": { badge: "bg-red-50 text-red-700 ring-red-600/15 hover:bg-red-100/70", dot: "bg-red-500" },
+  "will-apply": { badge: "bg-amber-50 text-amber-800 ring-amber-600/20 hover:bg-amber-100/70", dot: "bg-amber-500" },
+  applied: { badge: "bg-violet-50 text-violet-700 ring-violet-600/15 hover:bg-violet-100/70", dot: "bg-violet-500" },
+  accepted: { badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/15 hover:bg-emerald-100/70", dot: "bg-emerald-500" },
+  rejected: { badge: "bg-rose-50 text-rose-700 ring-rose-600/15 hover:bg-rose-100/70", dot: "bg-rose-500" },
+  skipped: { badge: "bg-slate-100 text-slate-600 ring-slate-500/15 hover:bg-slate-200/70", dot: "bg-slate-400" },
 }
 
 function badgeStyleFor(status: Status | undefined) {
   const known = status ? STATUS_BADGE_STYLES[status.key] : undefined
   if (known) return { ...known, custom: false }
   return {
-    badge: "bg-slate-100 text-slate-700",
+    badge: "",
     dot: "",
     custom: true,
   }
@@ -114,13 +132,13 @@ function formatDateDisplay(value: string): string {
 }
 
 function dateToneClass(columnKey: string, value: string): string | undefined {
-  if (columnKey === "applied-date") return "text-fuchsia-600"
+  if (columnKey === "applied-date") return "font-medium text-fuchsia-700"
   if (columnKey !== "start-date" && columnKey !== "end-date") return undefined
   const date = parseDateValue(value)
   if (!date) return undefined
   return isBefore(date, startOfDay(new Date()))
-    ? "text-red-600"
-    : "text-emerald-600"
+    ? "font-medium text-red-600"
+    : "font-medium text-emerald-700"
 }
 
 function dropdownToneClass(
@@ -129,14 +147,14 @@ function dropdownToneClass(
 ): string | undefined {
   const normalized = value.trim().toLowerCase()
   if (columnKey === "type") {
-    if (normalized === "restricted") return "text-red-600"
-    if (normalized === "non restricted") return "text-emerald-600"
+    if (normalized === "restricted") return "font-medium text-red-600"
+    if (normalized === "non restricted") return "font-medium text-emerald-700"
     return undefined
   }
   if (columnKey === "apply-via") {
-    if (normalized === "uni-assist") return "text-blue-600"
-    if (normalized === "website") return "text-emerald-600"
-    if (normalized === "vpd") return "text-amber-600"
+    if (normalized === "uni-assist") return "font-medium text-blue-700"
+    if (normalized === "website") return "font-medium text-emerald-700"
+    if (normalized === "vpd") return "font-medium text-amber-700"
   }
   return undefined
 }
@@ -160,6 +178,12 @@ type MoveToMenuProps = {
 
 function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
   const badge = badgeStyleFor(currentStatus)
+  const customTint = badge.custom
+    ? {
+        backgroundColor: `color-mix(in srgb, ${currentStatus?.color ?? "#64748b"} 9%, #ffffff)`,
+        boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${currentStatus?.color ?? "#64748b"} 26%, transparent)`,
+      }
+    : undefined
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -167,9 +191,12 @@ function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
           <button
             type="button"
             aria-label="Status"
+            style={customTint}
             className={cn(
-              "group/status inline-flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500/30",
-              badge.badge
+              "group/status inline-flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-xs font-medium outline-none transition-[color,background-color,box-shadow,filter] focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-1",
+              badge.custom
+                ? "text-slate-700 hover:brightness-[0.97]"
+                : cn("ring-1 ring-inset", badge.badge)
             )}
           >
             <span
@@ -184,7 +211,7 @@ function MoveToMenu({ currentStatus, statuses, onMove }: MoveToMenuProps) {
             <HugeiconsIcon
               icon={ChevronDownIcon}
               strokeWidth={2}
-              className="size-3 shrink-0 opacity-50 transition-opacity group-hover/status:opacity-100"
+              className="size-3 shrink-0 opacity-55 transition-opacity group-hover/status:opacity-100"
             />
           </button>
         }
@@ -247,12 +274,13 @@ function FilterMenu({ label, options, selected, onChange }: FilterMenuProps) {
             variant="outline"
             className={cn(
               TOOLBAR_BUTTON_CLASS,
-              active && "border-indigo-200 bg-indigo-50/60 text-indigo-700 hover:bg-indigo-50"
+              active &&
+                "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-800"
             )}
           >
             {label}
             {active ? (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-100 px-1 text-[10px] font-semibold text-indigo-700">
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-semibold text-white tabular-nums">
                 {selected.length}
               </span>
             ) : null}
@@ -261,7 +289,7 @@ function FilterMenu({ label, options, selected, onChange }: FilterMenuProps) {
               strokeWidth={2}
               className={cn(
                 "size-3.5",
-                active ? "text-indigo-400" : "text-slate-400"
+                active ? "text-indigo-500" : "text-slate-400"
               )}
             />
           </Button>
@@ -280,7 +308,7 @@ function FilterMenu({ label, options, selected, onChange }: FilterMenuProps) {
             </DropdownMenuCheckboxItem>
           ))}
           {options.length === 0 ? (
-            <div className="px-2.5 py-1.5 text-xs text-slate-400">No options</div>
+            <div className="px-2.5 py-1.5 text-xs text-slate-500">No options</div>
           ) : null}
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -307,7 +335,7 @@ function MobileTrackerMenu({
             type="button"
             aria-label="Open tracker menu"
             title="Menu"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 outline-none transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-indigo-500/30 lg:hidden"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-indigo-500/30 lg:hidden"
           >
             <HugeiconsIcon
               icon={Menu01Icon}
@@ -354,44 +382,6 @@ function MobileTrackerMenu({
   )
 }
 
-function GuestProfileMenu() {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            className="flex h-8 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-2 pl-1 text-xs font-medium text-slate-700 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500/30"
-          >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-              <HugeiconsIcon
-                icon={UserIcon}
-                strokeWidth={2}
-                className="size-3.5"
-              />
-            </span>
-            <span className="hidden sm:inline">Guest</span>
-            <HugeiconsIcon
-              icon={ChevronDownIcon}
-              strokeWidth={2}
-              className="size-3.5 text-slate-400"
-            />
-          </button>
-        }
-      />
-      <DropdownMenuContent align="end" className="w-60">
-        <div className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-slate-700">
-          Guest session
-        </div>
-        <div className="px-2.5 pb-1.5 text-xs leading-relaxed text-slate-500">
-          Your applications are saved in this browser. Sign in to keep them
-          safe across devices.
-        </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 type EditableCellProps = {
   column: TrackerColumn
   value: CellValue | undefined
@@ -400,15 +390,14 @@ type EditableCellProps = {
 }
 
 function columnWidthClass(column: TrackerColumn): string {
-  if (column.key === "university") return "min-w-[180px] sm:min-w-[220px]"
+  if (column.key === "university") return "min-w-[190px] sm:min-w-[232px]"
   if (DATE_COLUMN_KEYS.has(column.key) || column.type === "date") {
-    return "min-w-[165px] whitespace-nowrap"
+    return "min-w-[160px] whitespace-nowrap"
   }
-  if (
-    column.type === "long text" ||
-    column.type === "link" ||
-    column.key === "contact"
-  ) {
+  if (column.type === "long text") {
+    return "w-[240px] min-w-[240px] sm:w-[280px] sm:min-w-[280px]"
+  }
+  if (column.type === "link" || column.key === "contact") {
     return "min-w-[220px]"
   }
   if (column.type === "checkbox" || column.type === "number") {
@@ -440,7 +429,7 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
     return (
       <div
         aria-disabled="true"
-        className="flex min-h-8 w-full items-center rounded-md px-1.5 text-[13px] text-slate-300"
+        className="flex min-h-8 w-full items-center rounded-lg px-2 text-[13px] text-slate-400"
       >
         —
       </div>
@@ -476,12 +465,12 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
       >
         <SelectTrigger
           size="sm"
-          className="h-8 w-full rounded-md border-transparent bg-transparent px-1.5 text-[13px] font-normal text-slate-700 shadow-none hover:bg-slate-100/70 focus-visible:border-transparent focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500/30 [&_svg]:text-slate-400"
+          className="h-8 w-full rounded-lg border-transparent bg-transparent px-2 text-[13px] font-normal text-slate-700 shadow-none hover:bg-slate-100/80 focus-visible:border-transparent focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500/30 [&_svg]:text-slate-400"
           aria-label={column.name}
         >
           <SelectValue
             className={cn(
-              isEmpty && "text-slate-300",
+              isEmpty && "font-normal text-slate-500",
               !isEmpty && dropdownToneClass(column.key, selectedValue)
             )}
           />
@@ -492,7 +481,7 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
               key={option}
               value={option}
               className={cn(
-                option === "" && "text-slate-400",
+                option === "" && "text-slate-500",
                 dropdownToneClass(column.key, option)
               )}
             >
@@ -555,12 +544,15 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
   const isEmpty = value === undefined || value === ""
   const isDateValue =
     !isEmpty && column.type === "date" && typeof value === "string"
+  const isNumericValue =
+    !isEmpty && (column.type === "number" || column.type === "date")
   const display = isEmpty
     ? "—"
     : isDateValue
       ? formatDateDisplay(value)
       : String(value)
   const isSafeLink = !isEmpty && column.type === "link" && isHttpUrl(display)
+  const isLongText = column.type === "long text"
 
   return (
     <div
@@ -568,8 +560,12 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
       tabIndex={0}
       title={isEmpty ? undefined : display}
       className={cn(
-        "flex min-h-8 w-full cursor-text items-center truncate rounded-md px-1.5 text-[13px] text-slate-700 outline-none transition-colors hover:bg-slate-100/70 focus-visible:ring-2 focus-visible:ring-indigo-500/30",
-        isEmpty && "text-slate-300",
+        "flex min-h-8 w-full cursor-text rounded-lg px-2 text-[13px] text-slate-700 outline-none transition-colors hover:bg-slate-100/80 focus-visible:ring-2 focus-visible:ring-indigo-500/30",
+        isLongText
+          ? "w-[208px] max-w-[208px] items-start py-1.5 leading-[1.5] sm:w-[248px] sm:max-w-[248px]"
+          : "items-center truncate",
+        isEmpty && "text-slate-500",
+        isNumericValue && "tabular-nums",
         isDateValue && dateToneClass(column.key, value)
       )}
       onClick={() => setEditing(true)}
@@ -585,7 +581,7 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
           href={display}
           target="_blank"
           rel="noopener noreferrer"
-          className="truncate text-indigo-600 underline decoration-indigo-200 underline-offset-2 hover:decoration-indigo-400"
+          className="truncate font-medium text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:decoration-indigo-500"
           onClick={(event) => event.stopPropagation()}
         >
           {display}
@@ -593,8 +589,12 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
       ) : (
         <span
           className={cn(
-            "truncate",
-            column.key === "university" && !isEmpty && "font-semibold text-slate-800"
+            isLongText
+              ? "min-w-0 flex-1 whitespace-pre-wrap break-words"
+              : "truncate",
+            column.key === "university" &&
+              !isEmpty &&
+              "font-semibold text-slate-900"
           )}
         >
           {display}
@@ -607,7 +607,6 @@ function EditableCell({ column, value, applicable, onCommit }: EditableCellProps
 export type TrackerTableProps = {
   snapshot: TrackerSnapshot
   authControls: React.ReactNode
-  banner?: React.ReactNode
   onCreate: (
     statusKey: string,
     values: Record<string, CellValue>
@@ -630,7 +629,6 @@ export type TrackerTableProps = {
 export function TrackerTable({
   snapshot,
   authControls,
-  banner,
   onCreate,
   onCellChange,
   onDelete,
@@ -644,6 +642,12 @@ export function TrackerTable({
 }: TrackerTableProps) {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set())
   const [scrolledX, setScrolledX] = React.useState(false)
+  const [canScrollRight, setCanScrollRight] = React.useState(false)
+  const shortcutLabel = React.useSyncExternalStore(
+    subscribeShortcutPlatform,
+    getClientShortcutLabel,
+    getServerShortcutLabel
+  )
   const [now, setNow] = React.useState(() => Date.now())
   const [createOpen, setCreateOpen] = React.useState(false)
   const [createStatusKey, setCreateStatusKey] = React.useState<string | undefined>()
@@ -654,6 +658,14 @@ export function TrackerTable({
   // Status is chosen explicitly in the New application dialog; no preselection
   // unless the dialog was opened from a specific status group.
   const searchRef = React.useRef<HTMLInputElement>(null)
+  const scrollRef = React.useRef<HTMLDivElement>(null)
+
+  const updateScrollState = React.useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    setScrolledX(el.scrollLeft > 0)
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+  }, [])
 
   React.useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -723,6 +735,15 @@ export function TrackerTable({
     return latest
   }, [activeApplications])
 
+  React.useEffect(() => {
+    updateScrollState()
+    const el = scrollRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(updateScrollState)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [updateScrollState, groups, columns, filters])
+
   function toggleStatus(key: string) {
     setCollapsed((previous) => {
       const next = new Set(previous)
@@ -772,8 +793,7 @@ export function TrackerTable({
 
   const stickyFirstColumnClass = cn(
     "sticky left-0 z-10 border-l-[3px] pl-[13px]",
-    scrolledX &&
-      "border-r-slate-200/80 shadow-[6px_0_12px_-6px_rgba(15,23,42,0.12)]"
+    scrolledX && "shadow-[6px_0_12px_-6px_rgba(15,23,42,0.18)]"
   )
 
   function renderStatusGroup(status: Status, rows: Application[]) {
@@ -781,44 +801,53 @@ export function TrackerTable({
     return (
       <React.Fragment key={status.key}>
         <TableRow
-          className="tracker-status-header border-0"
+          className="tracker-status-header border-0 hover:bg-transparent"
           style={{ "--status-accent": status.color } as React.CSSProperties}
         >
           <TableCell
             colSpan={columns.length + 2}
-            className="border-b border-slate-200/70 px-0 py-0"
+            className="h-11 border-b border-b-tracker-grid-strong p-0"
           >
-            <div className="sticky left-0 flex w-fit items-center gap-2 py-2 pr-4 pl-5">
+            <div
+              className="sticky left-0 flex h-11 w-fit items-center gap-1.5 border-l-[3px] pr-4 pl-[13px]"
+              style={{ borderLeftColor: status.color }}
+            >
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 rounded-md text-xs font-semibold text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold text-slate-800 outline-none transition-colors hover:bg-slate-900/[0.05] focus-visible:ring-2 focus-visible:ring-indigo-500/40"
                 aria-expanded={!isCollapsed}
                 onClick={() => toggleStatus(status.key)}
               >
                 <HugeiconsIcon
                   icon={ChevronDownIcon}
-                  strokeWidth={2}
+                  strokeWidth={2.2}
                   className={cn(
-                    "size-3.5 text-slate-400 transition-transform duration-150",
+                    "size-3.5 text-slate-500 transition-transform duration-150",
                     isCollapsed && "-rotate-90"
                   )}
                 />
                 <span
                   aria-hidden
-                  className="size-2 shrink-0 rounded-full"
+                  className="size-2 shrink-0 rounded-full ring-2 ring-white/70"
                   style={{ backgroundColor: status.color }}
                 />
-                <span>{status.name}</span>
-                <span className="font-normal text-slate-400">
-                  ({rows.length})
+                <span className="tracking-[-0.01em]">{status.name}</span>
+                <span className="inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-full bg-white/75 px-1.5 text-[11px] font-medium text-slate-600 tabular-nums ring-1 ring-slate-900/[0.07]">
+                  {rows.length}
                 </span>
               </button>
               <button
                 type="button"
+                aria-label={`Add application to ${status.name}`}
                 onClick={() => openCreateDialog(status.key)}
-                className="inline-flex h-6 items-center rounded-full border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-600 shadow-xs transition-colors outline-none hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                className="ml-0.5 inline-flex h-7 items-center gap-1 rounded-md border border-slate-900/[0.08] bg-white/75 px-2 text-[11px] font-medium text-slate-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors outline-none hover:border-slate-900/[0.14] hover:bg-white hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-indigo-500/40"
               >
-                + Add
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  strokeWidth={2.2}
+                  className="size-3"
+                />
+                Add
               </button>
             </div>
           </TableCell>
@@ -842,7 +871,7 @@ export function TrackerTable({
                     <React.Fragment key={column.key}>
                       <TableCell
                         className={cn(
-                          "border-b border-r border-slate-100 py-3.5 align-middle",
+                          "border-r border-r-tracker-grid border-b border-b-tracker-grid-soft py-3 align-middle",
                           columnWidthClass(column),
                           index === 0
                             ? cn(stickyFirstColumnClass, "pr-4")
@@ -867,7 +896,7 @@ export function TrackerTable({
                         />
                       </TableCell>
                       {index === 0 ? (
-                        <TableCell className="min-w-[130px] border-r border-b border-slate-100 px-4 py-3.5 align-middle sm:min-w-[150px]">
+                        <TableCell className="min-w-[136px] border-r border-r-tracker-grid border-b border-b-tracker-grid-soft px-4 py-3 align-middle sm:min-w-[156px]">
                           <MoveToMenu
                             currentStatus={statuses.find(
                               (item) => item.key === app.statusKey
@@ -881,7 +910,7 @@ export function TrackerTable({
                       ) : null}
                     </React.Fragment>
                   ))}
-                  <TableCell className="w-[80px] border-b border-slate-100 px-2 py-3.5 text-right align-middle sm:w-[196px] sm:px-3">
+                  <TableCell className="w-[88px] border-b border-b-tracker-grid-soft px-2 py-3 text-right align-middle sm:w-[212px] sm:px-3">
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
                         type="button"
@@ -894,7 +923,7 @@ export function TrackerTable({
                         onClick={() =>
                           void handleRowAction(app.key, "duplicate")
                         }
-                        className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:border-indigo-400 focus-visible:ring-indigo-500/20 sm:w-auto sm:px-2.5"
+                        className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:border-indigo-400 focus-visible:ring-indigo-500/25 sm:w-auto sm:px-2.5"
                       >
                         {isDuplicating ? (
                           <Spinner className="size-3.5 text-slate-500" />
@@ -916,7 +945,7 @@ export function TrackerTable({
                         title="Delete application"
                         disabled={rowBusy}
                         onClick={() => void handleRowAction(app.key, "delete")}
-                        className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-xs hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:border-red-400 focus-visible:ring-red-500/20 sm:w-auto sm:px-2.5"
+                        className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:border-red-400 focus-visible:ring-red-500/25 sm:w-auto sm:px-2.5"
                       >
                         {isDeleting ? (
                           <Spinner className="size-3.5 text-red-600" />
@@ -940,27 +969,24 @@ export function TrackerTable({
   }
 
   return (
-    <div className="flex min-h-svh flex-col bg-[#F4F5F7] px-3 sm:px-6">
-      <div className="mx-auto my-3 w-full max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm sm:my-6">
-        <header className="flex h-14 items-center justify-between gap-3 border-b border-slate-200/80 px-4 sm:gap-4 sm:px-5">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+    <div className="flex min-h-svh flex-col bg-canvas px-3 sm:px-6">
+      <div
+        className={cn(
+          "mx-auto my-3 w-full max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white sm:my-6",
+          CARD_SHADOW
+        )}
+      >
+        <header className="flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 px-4 sm:gap-4 sm:px-5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-indigo-600 text-white shadow-[0_2px_6px_-1px_rgba(79,70,229,0.4)]">
               <HugeiconsIcon
-                icon={GraduationCapIcon}
-                strokeWidth={2}
-                className="size-4"
+                icon={Route01Icon}
+                strokeWidth={1.9}
+                className="size-[18px]"
               />
             </span>
-            <span className="truncate text-[15px] font-semibold tracking-tight text-slate-900">
-              uni-tracker
-            </span>
-            <HugeiconsIcon
-              icon={ChevronRightIcon}
-              strokeWidth={2}
-              className="hidden size-3.5 shrink-0 text-slate-300 sm:block"
-            />
-            <span className="hidden shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600 sm:inline-flex">
-              Applications
+            <span className="truncate text-[13px] font-bold tracking-[0.12em] text-slate-900">
+              UNI-TRACKER
             </span>
           </div>
 
@@ -970,17 +996,17 @@ export function TrackerTable({
               onOpenStatuses={onOpenStatuses}
               onCreate={() => openCreateDialog()}
             />
-            {authControls ?? <GuestProfileMenu />}
+            {authControls}
           </div>
         </header>
 
-        <div className="flex flex-col gap-2.5 border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+        <div className="flex flex-col gap-2.5 border-b border-slate-200/80 px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-1">
-            <div className="relative w-full sm:w-64">
+            <div className="relative w-full sm:w-72">
               <HugeiconsIcon
                 icon={Search01Icon}
                 strokeWidth={2}
-                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
               />
               <Input
                 ref={searchRef}
@@ -990,10 +1016,10 @@ export function TrackerTable({
                 }
                 placeholder="Search applications..."
                 aria-label="Search applications"
-                className="h-8 w-full rounded-lg border-slate-200 bg-slate-50 pr-10 pl-8 text-sm text-slate-700 shadow-none transition-colors placeholder:text-slate-400 focus-visible:border-slate-300 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500/15 sm:pr-12"
+                className="h-9 w-full rounded-lg border-slate-200 bg-white pr-16 pl-9 text-[13px] text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] placeholder:text-slate-500 focus-visible:border-indigo-300 focus-visible:ring-2 focus-visible:ring-indigo-500/20"
               />
-              <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[10px] leading-none font-medium text-slate-400 select-none sm:inline-flex">
-                ⌘K
+              <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans text-[10px] leading-none font-medium text-slate-500 select-none sm:inline-flex">
+                {shortcutLabel}
               </kbd>
             </div>
             <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:overflow-visible sm:pb-0">
@@ -1023,7 +1049,7 @@ export function TrackerTable({
                   size="sm"
                   variant="ghost"
                   onClick={onClearFilters}
-                  className="h-8 shrink-0 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                  className="h-9 shrink-0 gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                 >
                   <HugeiconsIcon
                     icon={Cancel01Icon}
@@ -1045,12 +1071,12 @@ export function TrackerTable({
               onClick={onOpenColumns}
               className={TOOLBAR_BUTTON_CLASS}
             >
-              Columns
               <HugeiconsIcon
-                icon={ChevronDownIcon}
-                strokeWidth={2}
-                className="size-3.5 text-slate-400"
+                icon={LayoutTableIcon}
+                strokeWidth={1.8}
+                className="size-4 text-slate-500"
               />
+              Columns
             </Button>
             <Button
               type="button"
@@ -1060,79 +1086,69 @@ export function TrackerTable({
               onClick={onOpenStatuses}
               className={TOOLBAR_BUTTON_CLASS}
             >
-              Statuses
               <HugeiconsIcon
-                icon={ChevronDownIcon}
-                strokeWidth={2}
-                className="size-3.5 text-slate-400"
+                icon={TagsIcon}
+                strokeWidth={1.8}
+                className="size-4 text-slate-500"
               />
+              Statuses
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={() => openCreateDialog()}
-              className="h-8 shrink-0 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
+              className="h-9 shrink-0 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
             >
-              + New application
+              <HugeiconsIcon
+                icon={Add01Icon}
+                strokeWidth={2.2}
+                className="size-4"
+              />
+              New application
             </Button>
           </div>
         </div>
 
         <div className="relative">
           <div
-            className="tracker-scroll relative overflow-auto"
-            style={{ height: "clamp(300px, calc(100svh - 15rem), 520px)" }}
-            onScroll={(event) =>
-              setScrolledX(event.currentTarget.scrollLeft > 0)
-            }
+            ref={scrollRef}
+            role="region"
+            aria-label="Applications table"
+            tabIndex={0}
+            className="tracker-scroll relative h-[clamp(280px,calc(100svh_-_17.75rem),760px)] overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-inset sm:h-[clamp(300px,calc(100svh_-_15.5rem),760px)]"
+            onScroll={updateScrollState}
           >
             <Table
               containerClassName="relative w-full"
               className="w-max min-w-full border-separate border-spacing-0 text-[13px]"
             >
-              <TableHeader className="sticky top-0 z-20 border-b border-slate-200 bg-white">
-                <TableRow className="border-0 bg-white hover:bg-white">
+              <TableHeader className="sticky top-0 z-20">
+                <TableRow className="border-0 hover:bg-transparent">
                   {columns.map((column, index) => (
                     <React.Fragment key={column.key}>
                       <TableHead
                         className={cn(
-                          "sticky top-0 h-10 border-r border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500",
+                          "sticky top-0 h-11 border-b border-b-tracker-grid-strong border-r border-r-tracker-grid bg-slate-50 px-4 text-center text-[11px] font-semibold tracking-[0.06em] text-slate-500 uppercase",
                           columnWidthClass(column),
                           index === 0
                             ? cn(
                                 "left-0 z-30",
                                 scrolledX &&
-                                  "shadow-[6px_0_12px_-6px_rgba(15,23,42,0.12)]"
+                                  "shadow-[6px_0_12px_-6px_rgba(15,23,42,0.18)]"
                               )
                             : "z-20"
                         )}
                       >
-                        <span className="inline-flex items-center gap-1.5">
-                          {column.name}
-                          <HugeiconsIcon
-                            icon={ArrowUpDownIcon}
-                            strokeWidth={1.8}
-                            aria-hidden="true"
-                            className="size-3 text-slate-300"
-                          />
-                        </span>
+                        {column.name}
                       </TableHead>
                       {index === 0 ? (
-                        <TableHead className="sticky top-0 z-20 h-10 min-w-[130px] border-r border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500 sm:min-w-[150px]">
-                          <span className="inline-flex items-center gap-1.5">
-                            Status
-                            <HugeiconsIcon
-                              icon={ArrowUpDownIcon}
-                              strokeWidth={1.8}
-                              aria-hidden="true"
-                              className="size-3 text-slate-300"
-                            />
-                          </span>
+                        <TableHead className="sticky top-0 z-20 h-11 min-w-[136px] border-b border-b-tracker-grid-strong border-r border-r-tracker-grid bg-slate-50 px-4 text-center text-[11px] font-semibold tracking-[0.06em] text-slate-500 uppercase sm:min-w-[156px]">
+                          Status
                         </TableHead>
                       ) : null}
                     </React.Fragment>
                   ))}
-                  <TableHead className="sticky top-0 z-20 h-10 w-[80px] border-b border-slate-200 bg-white px-2 text-center text-[12px] font-medium text-slate-500 sm:w-[196px] sm:px-3">
+                  <TableHead className="sticky top-0 z-20 h-11 w-[88px] border-b border-b-tracker-grid-strong bg-slate-50 px-2 text-center text-[11px] font-semibold tracking-[0.06em] text-slate-500 uppercase sm:w-[212px] sm:px-3">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -1145,32 +1161,59 @@ export function TrackerTable({
             </Table>
           </div>
 
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-y-0 right-0 z-30 w-10 bg-linear-to-l from-slate-900/[0.06] to-transparent transition-opacity duration-200",
+              canScrollRight ? "opacity-100" : "opacity-0"
+            )}
+          />
+
           {groups.length === 0 ? (
-            <div className="pointer-events-none absolute inset-x-0 top-10 bottom-0 flex items-center justify-center px-6">
-              <div className="pointer-events-auto flex max-w-xs flex-col items-center gap-1 text-center">
+            <div className="pointer-events-none absolute inset-x-0 top-11 bottom-0 flex items-center justify-center px-6">
+              <div className="pointer-events-auto flex max-w-xs flex-col items-center gap-1.5 text-center">
                 {activeApplications.length === 0 ? (
                   <>
-                    <p className="text-sm font-medium text-slate-700">
+                    <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500 ring-1 ring-slate-200/80">
+                      <HugeiconsIcon
+                        icon={GraduationCapIcon}
+                        strokeWidth={1.8}
+                        className="size-5"
+                      />
+                    </span>
+                    <p className="text-sm font-semibold text-slate-800">
                       No applications yet
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-[13px] leading-relaxed text-slate-500">
                       Add your first university application to start tracking.
                     </p>
                     <Button
                       type="button"
                       size="sm"
                       onClick={() => openCreateDialog()}
-                      className="mt-3 h-8 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
+                      className="mt-3 h-9 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
                     >
-                      + New application
+                      <HugeiconsIcon
+                        icon={Add01Icon}
+                        strokeWidth={2.2}
+                        className="size-4"
+                      />
+                      New application
                     </Button>
                   </>
                 ) : (
                   <>
-                    <p className="text-sm font-medium text-slate-700">
+                    <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500 ring-1 ring-slate-200/80">
+                      <HugeiconsIcon
+                        icon={Search01Icon}
+                        strokeWidth={1.8}
+                        className="size-5"
+                      />
+                    </span>
+                    <p className="text-sm font-semibold text-slate-800">
                       No matching applications
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-[13px] leading-relaxed text-slate-500">
                       Try a different search or clear the active filters.
                     </p>
                     <Button
@@ -1178,7 +1221,7 @@ export function TrackerTable({
                       size="sm"
                       variant="outline"
                       onClick={onClearFilters}
-                      className="mt-3 h-8 rounded-lg border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="mt-3 h-9 rounded-lg border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50"
                     >
                       Clear filters
                     </Button>
@@ -1189,15 +1232,18 @@ export function TrackerTable({
           ) : null}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-500 sm:px-5">
-          <span>
-            {activeApplications.length}{" "}
-            {activeApplications.length === 1 ? "application" : "applications"}{" "}
-            total
-            <span className="mx-1.5 text-slate-300">•</span>
-            Updated {formatUpdatedLabel(lastUpdatedAt, now)}
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs text-slate-500 sm:px-5">
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              <span className="font-semibold text-slate-700 tabular-nums">
+                {activeApplications.length}
+              </span>{" "}
+              {activeApplications.length === 1 ? "application" : "applications"}{" "}
+              total
+            </span>
+            <span aria-hidden className="size-1 rounded-full bg-slate-300" />
+            <span>Updated {formatUpdatedLabel(lastUpdatedAt, now)}</span>
           </span>
-          {banner}
         </footer>
       </div>
 

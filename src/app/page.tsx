@@ -19,10 +19,9 @@ export default async function Page() {
             email={session.user.email}
             signOutAction={signOutAction}
           />
-        ) : null
-      }
-      banner={
-        session?.user ? null : <GuestSignIn signInAction={signInWithGoogle} />
+        ) : (
+          <GuestSignIn signInAction={signInWithGoogle} />
+        )
       }
       session={session}
     />

@@ -16,11 +16,10 @@ import type { CellValue, TrackerColumn, TrackerSnapshot } from "@/lib/types"
 
 export type TrackerWorkspaceProps = {
   authControls: React.ReactNode
-  banner?: React.ReactNode
   session: { user: { id: string } } | null
 }
 
-export function TrackerWorkspace({ authControls, banner, session }: TrackerWorkspaceProps) {
+export function TrackerWorkspace({ authControls, session }: TrackerWorkspaceProps) {
   const [snapshot, setSnapshot] = React.useState<TrackerSnapshot>(() =>
     createDefaultSnapshot()
   )
@@ -315,7 +314,6 @@ export function TrackerWorkspace({ authControls, banner, session }: TrackerWorks
       <TrackerTable
         snapshot={snapshot}
         authControls={authControls}
-        banner={banner}
         onCreate={(statusKey, values) => handleAdd(statusKey, values)}
         onCellChange={(applicationKey, column, value) =>
           handleCellChange(applicationKey, column, value)

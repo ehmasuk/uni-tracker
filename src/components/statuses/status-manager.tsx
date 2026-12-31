@@ -103,8 +103,8 @@ function ColorSwatches({
             title={color.name}
             onClick={() => onChange(color.value)}
             className={cn(
-              "relative flex size-6 items-center justify-center rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-2 sm:size-7",
-              selected && "ring-2 ring-slate-400 ring-offset-2"
+              "relative flex size-7 items-center justify-center rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-2",
+              selected && "ring-2 ring-slate-500 ring-offset-2"
             )}
             style={{ backgroundColor: color.value }}
           >
@@ -112,7 +112,7 @@ function ColorSwatches({
               <HugeiconsIcon
                 icon={Tick02Icon}
                 strokeWidth={2.4}
-                className="size-3 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)] sm:size-3.5"
+                className="size-3.5 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
               />
             ) : null}
           </button>
@@ -324,7 +324,7 @@ export function StatusManager({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
-          <div className="flex shrink-0 items-start gap-3 border-b border-slate-100 px-6 pt-6 pb-5 pr-14">
+          <div className="flex shrink-0 items-start gap-3 border-b border-slate-200/70 px-6 pt-6 pb-5 pr-14">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 ring-inset">
               <HugeiconsIcon
                 icon={CheckListIcon}
@@ -343,7 +343,7 @@ export function StatusManager({
             </DialogHeader>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
             {error ? (
               <Alert variant="destructive">
                 <AlertDescription>{error}</AlertDescription>
@@ -369,7 +369,7 @@ export function StatusManager({
                     return (
                       <div
                         key={status.key}
-                        className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"
+                        className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5"
                       >
                         <div className="flex items-center gap-2.5">
                           <span
@@ -420,7 +420,7 @@ export function StatusManager({
                               variant="outline"
                               size="xs"
                               onClick={cancelEditing}
-                              className="h-7 rounded-lg border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+                              className="h-7 rounded-lg border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
                             >
                               Cancel
                             </Button>
@@ -428,7 +428,7 @@ export function StatusManager({
                               type="button"
                               size="xs"
                               onClick={() => handleSave(status.key)}
-                              className="h-7 rounded-lg px-3 text-[11px] font-medium"
+                              className="h-7 rounded-lg bg-indigo-600 px-3 text-[11px] font-medium text-white hover:bg-indigo-700"
                             >
                               Save changes
                             </Button>
@@ -441,7 +441,7 @@ export function StatusManager({
                   return (
                     <div
                       key={status.key}
-                      className="flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300/80 hover:bg-slate-50/60"
+                      className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300/80 hover:bg-slate-50/60"
                     >
                       <div className="flex shrink-0 flex-col items-center gap-0.5">
                         <Button
@@ -452,7 +452,7 @@ export function StatusManager({
                           aria-label={`Move ${status.name} up`}
                           title="Move up"
                           onClick={() => handleReorder(status.key, -1)}
-                          className="size-5 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-25"
+                          className="size-5 rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-30"
                         >
                           <HugeiconsIcon
                             icon={ArrowUp01Icon}
@@ -468,7 +468,7 @@ export function StatusManager({
                           aria-label={`Move ${status.name} down`}
                           title="Move down"
                           onClick={() => handleReorder(status.key, 1)}
-                          className="size-5 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-25"
+                          className="size-5 rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-30"
                         >
                           <HugeiconsIcon
                             icon={ArrowDown01Icon}
@@ -502,7 +502,7 @@ export function StatusManager({
                           aria-label={`Edit ${status.name}`}
                           title="Edit status"
                           onClick={() => startEditing(status)}
-                          className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:w-auto sm:px-2.5"
+                          className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:w-auto sm:px-2.5"
                         >
                           <HugeiconsIcon
                             icon={PencilEdit01Icon}
@@ -518,7 +518,7 @@ export function StatusManager({
                           aria-label={`Delete ${status.name}`}
                           title="Delete status"
                           onClick={() => handleDeleteRequest(status.key)}
-                          className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-xs hover:border-red-300 hover:bg-red-50 hover:text-red-700 sm:w-auto sm:px-2.5"
+                          className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-red-300 hover:bg-red-50 hover:text-red-700 sm:w-auto sm:px-2.5"
                         >
                           <HugeiconsIcon
                             icon={Delete02Icon}
@@ -535,7 +535,7 @@ export function StatusManager({
             )}
           </div>
 
-          <div className="shrink-0 space-y-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+          <div className="shrink-0 space-y-2.5 border-t border-slate-200/70 bg-slate-50/50 px-6 py-4">
             <div className="text-xs font-semibold text-slate-700">
               Add a status
             </div>
@@ -559,7 +559,7 @@ export function StatusManager({
               <Button
                 type="button"
                 onClick={handleAdd}
-                className="h-9 gap-1.5 rounded-lg px-3.5 text-xs font-medium"
+                className="h-9 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:bg-indigo-700"
               >
                 <HugeiconsIcon
                   icon={PlusSignIcon}
@@ -582,7 +582,7 @@ export function StatusManager({
             </div>
           </div>
 
-          <DialogFooter className="flex shrink-0 flex-row items-center justify-between gap-2 border-t border-slate-100 px-6 py-3.5 sm:justify-between">
+          <DialogFooter className="flex shrink-0 flex-row items-center justify-between gap-2 border-t border-slate-200/70 bg-slate-50/50 px-6 py-4 sm:justify-between">
             <span className="text-xs text-slate-500">
               {statuses.length}{" "}
               {statuses.length === 1 ? "status" : "statuses"}
@@ -590,7 +590,7 @@ export function StatusManager({
             <Button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-8 rounded-lg px-4 text-xs font-medium"
+              className="h-9 rounded-lg bg-indigo-600 px-4 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:bg-indigo-700"
             >
               Done
             </Button>
@@ -649,7 +649,7 @@ export function StatusManager({
               ))}
             </SelectContent>
           </Select>
-          <DialogFooter>
+          <DialogFooter className="border-t border-slate-200/70 pt-5">
             <Button
               type="button"
               variant="outline"
@@ -657,6 +657,7 @@ export function StatusManager({
                 setPendingDeleteKey(null)
                 setDestinationKey("")
               }}
+              className="h-9 border-slate-200 bg-white px-4 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50"
             >
               Cancel
             </Button>
@@ -665,6 +666,7 @@ export function StatusManager({
               variant="destructive"
               disabled={!destinationKey}
               onClick={handleConfirmDelete}
+              className="h-9 px-4 text-[13px] font-medium"
             >
               Move and delete
             </Button>

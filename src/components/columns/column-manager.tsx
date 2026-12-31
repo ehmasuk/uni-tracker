@@ -214,7 +214,7 @@ export function ColumnManager({
           <span className="text-[11px] font-medium text-slate-500">
             Applies to statuses
           </span>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-slate-500">
             {draft.statusKeys.length === 0
               ? "All statuses"
               : `${draft.statusKeys.length} selected`}
@@ -254,7 +254,7 @@ export function ColumnManager({
             )
           })}
         </div>
-        <p className="text-[11px] leading-relaxed text-slate-400">
+        <p className="text-[11px] leading-relaxed text-slate-500">
           Leave all unselected to show this column for every status.
         </p>
       </div>
@@ -302,7 +302,7 @@ export function ColumnManager({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <div className="flex shrink-0 items-start gap-3 border-b border-slate-100 px-6 pt-6 pb-5 pr-14">
+        <div className="flex shrink-0 items-start gap-3 border-b border-slate-200/70 px-6 pt-6 pb-5 pr-14">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 ring-inset">
             <HugeiconsIcon
               icon={Columns3CogIcon}
@@ -322,17 +322,17 @@ export function ColumnManager({
         </div>
 
         {error ? (
-          <div className="shrink-0 px-6 pt-3">
+          <div className="shrink-0 px-6 pt-4">
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
           {adding ? (
-            <div className="space-y-3 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/30 p-3.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <div className="space-y-3 rounded-xl border border-dashed border-indigo-300/70 bg-indigo-50/40 p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
                 <span className="flex size-6 items-center justify-center rounded-lg bg-white text-indigo-600 ring-1 ring-indigo-100">
                   <HugeiconsIcon
                     icon={PlusSignIcon}
@@ -367,7 +367,7 @@ export function ColumnManager({
                 <Button
                   type="button"
                   onClick={handleAdd}
-                  className="h-9 gap-1.5 rounded-lg px-3.5 text-xs font-medium"
+                  className="h-9 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white hover:bg-indigo-700"
                 >
                   <HugeiconsIcon
                     icon={PlusSignIcon}
@@ -383,7 +383,7 @@ export function ColumnManager({
                     <span className="text-[11px] font-medium text-slate-500">
                       Dropdown options
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-slate-500">
                       One per line
                     </span>
                   </div>
@@ -406,7 +406,7 @@ export function ColumnManager({
                   variant="outline"
                   size="xs"
                   onClick={cancelAdding}
-                  className="h-7 rounded-lg border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+                  className="h-7 rounded-lg border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
                 >
                   Cancel
                 </Button>
@@ -414,7 +414,7 @@ export function ColumnManager({
             </div>
           ) : null}
 
-          <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="divide-y divide-slate-200/70 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             {columns.map((column, index) => {
               const isEditing = editingKey === column.key
               const isBuiltIn = column.builtIn
@@ -423,7 +423,7 @@ export function ColumnManager({
                 return (
                   <div
                     key={column.key}
-                    className="space-y-3 bg-indigo-50/40 p-3"
+                    className="space-y-3 bg-indigo-50/40 p-3.5"
                   >
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <Input
@@ -465,7 +465,7 @@ export function ColumnManager({
                           <span className="text-[11px] font-medium text-slate-500">
                             Dropdown options
                           </span>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[11px] text-slate-500">
                             One per line
                           </span>
                         </div>
@@ -488,7 +488,7 @@ export function ColumnManager({
                         variant="outline"
                         size="xs"
                         onClick={cancelEditing}
-                        className="h-7 rounded-lg border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+                        className="h-7 rounded-lg border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
                       >
                         Cancel
                       </Button>
@@ -496,7 +496,7 @@ export function ColumnManager({
                         type="button"
                         size="xs"
                         onClick={() => handleSave(column.key)}
-                        className="h-7 rounded-lg px-3 text-[11px] font-medium"
+                        className="h-7 rounded-lg bg-indigo-600 px-3 text-[11px] font-medium text-white hover:bg-indigo-700"
                       >
                         Save changes
                       </Button>
@@ -508,7 +508,7 @@ export function ColumnManager({
               return (
                 <div
                   key={column.key}
-                  className="flex items-center gap-2.5 px-2.5 py-2 transition-colors hover:bg-slate-50/70"
+                  className="flex items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-slate-50/80"
                 >
                   <div className="flex shrink-0 flex-col items-center gap-0.5">
                     <Button
@@ -519,7 +519,7 @@ export function ColumnManager({
                       aria-label={`Move ${column.name} up`}
                       title="Move up"
                       onClick={() => handleReorder(column.key, -1)}
-                      className="size-5 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-25"
+                      className="size-5 rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-30"
                     >
                       <HugeiconsIcon
                         icon={ArrowUp01Icon}
@@ -535,7 +535,7 @@ export function ColumnManager({
                       aria-label={`Move ${column.name} down`}
                       title="Move down"
                       onClick={() => handleReorder(column.key, 1)}
-                      className="size-5 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-25"
+                      className="size-5 rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-30"
                     >
                       <HugeiconsIcon
                         icon={ArrowDown01Icon}
@@ -551,16 +551,16 @@ export function ColumnManager({
                         {column.name}
                       </span>
                       {isBuiltIn ? (
-                        <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                        <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                           Built-in
                         </span>
                       ) : (
-                        <span className="shrink-0 rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 ring-1 ring-indigo-100 ring-inset">
+                        <span className="shrink-0 rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-600/10 ring-inset">
                           Custom
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                    <div className="mt-0.5 truncate text-xs text-slate-500">
                       {COLUMN_TYPE_LABELS[column.type]} ·{" "}
                       {statusSummary(column, statuses)}
                     </div>
@@ -574,7 +574,7 @@ export function ColumnManager({
                       aria-label={`Edit ${column.name}`}
                       title="Edit column"
                       onClick={() => startEditing(column)}
-                      className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:w-auto sm:px-2.5"
+                      className="h-7 w-7 gap-1.5 rounded-lg border-slate-200 bg-white px-0 text-[11px] font-medium text-slate-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:w-auto sm:px-2.5"
                     >
                       <HugeiconsIcon
                         icon={PencilEdit01Icon}
@@ -591,7 +591,7 @@ export function ColumnManager({
                         aria-label={`Delete ${column.name}`}
                         title="Delete column"
                         onClick={() => handleDelete(column.key)}
-                        className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-xs hover:border-red-300 hover:bg-red-50 hover:text-red-700 sm:w-auto sm:px-2.5"
+                        className="h-7 w-7 gap-1.5 rounded-lg border-red-200/80 bg-white px-0 text-[11px] font-medium text-red-600 shadow-[0_1px_1px_rgba(15,23,42,0.04)] hover:border-red-300 hover:bg-red-50 hover:text-red-700 sm:w-auto sm:px-2.5"
                       >
                         <HugeiconsIcon
                           icon={Delete02Icon}
@@ -608,7 +608,7 @@ export function ColumnManager({
           </div>
         </div>
 
-        <DialogFooter className="flex shrink-0 flex-row items-center justify-between gap-2 border-t border-slate-100 px-6 py-3.5 sm:justify-between">
+        <DialogFooter className="flex shrink-0 flex-row items-center justify-between gap-2 border-t border-slate-200/70 bg-slate-50/50 px-6 py-4 sm:justify-between">
           <Button
             type="button"
             variant="outline"
@@ -620,7 +620,7 @@ export function ColumnManager({
               setEditingKey(null)
               setAdding(true)
             }}
-            className="h-8 gap-1.5 rounded-lg border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+            className="h-9 gap-1.5 rounded-lg border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
           >
             <HugeiconsIcon
               icon={PlusSignIcon}
@@ -636,7 +636,7 @@ export function ColumnManager({
             <Button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-8 rounded-lg px-4 text-xs font-medium"
+              className="h-9 rounded-lg bg-indigo-600 px-4 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:bg-indigo-700"
             >
               Done
             </Button>

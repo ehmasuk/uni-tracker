@@ -55,14 +55,17 @@ export function AccountMenu({
             type="button"
             disabled={isSigningOut}
             aria-busy={isSigningOut}
-            className="flex h-8 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-2 pl-1 text-xs font-medium text-slate-700 outline-none transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500/30 disabled:pointer-events-none disabled:opacity-70"
+            className="flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-2.5 pl-1 text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500/30 disabled:pointer-events-none disabled:opacity-70"
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[10px] font-semibold text-indigo-700">
+            <span className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[10px] font-semibold text-indigo-700">
+              {/* Initials stay mounted; only their visibility toggles, so the
+                  pending spinner is never inserted where a text node was. */}
+              <span className={isSigningOut ? "opacity-0" : undefined}>
+                {getInitials(name, email)}
+              </span>
               {isSigningOut ? (
-                <Spinner className="size-3.5 text-indigo-600" />
-              ) : (
-                getInitials(name, email)
-              )}
+                <Spinner className="absolute inset-0 m-auto size-3.5 text-indigo-600" />
+              ) : null}
             </span>
             <span className="hidden max-w-[140px] truncate lg:inline">
               {isSigningOut ? "Signing out..." : (name ?? email ?? "Account")}
@@ -85,7 +88,7 @@ export function AccountMenu({
                 </span>
               ) : null}
               {email ? (
-                <span className="text-xs font-normal text-slate-400">
+                <span className="text-xs font-normal text-slate-500">
                   {email}
                 </span>
               ) : null}
@@ -98,16 +101,21 @@ export function AccountMenu({
           disabled={isSigningOut}
           className="text-slate-700"
         >
-          {isSigningOut ? (
-            <Spinner className="size-4 text-slate-400" />
-          ) : (
-            <HugeiconsIcon
-              icon={Logout01Icon}
-              strokeWidth={1.8}
-              className="size-4 text-slate-400"
-            />
-          )}
-          {isSigningOut ? "Signing out..." : "Sign out"}
+          {/* Icon and label swap inside stable slots: React then only updates
+              node values inside them instead of inserting nodes next to a
+              text node that page translation may have moved. */}
+          <span className="flex size-4 shrink-0 items-center justify-center">
+            {isSigningOut ? (
+              <Spinner className="size-4 text-slate-400" />
+            ) : (
+              <HugeiconsIcon
+                icon={Logout01Icon}
+                strokeWidth={1.8}
+                className="size-4 text-slate-400"
+              />
+            )}
+          </span>
+          <span>{isSigningOut ? "Signing out..." : "Sign out"}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

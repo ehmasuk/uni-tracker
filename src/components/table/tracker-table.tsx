@@ -4,6 +4,7 @@ import * as React from "react"
 import { format, isBefore, isValid, startOfDay } from "date-fns"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
+  Add01Icon,
   ArrowUpDownIcon,
   Cancel01Icon,
   ChevronDownIcon,
@@ -11,7 +12,10 @@ import {
   Copy01Icon,
   Delete02Icon,
   GraduationCapIcon,
+  LayoutTableIcon,
+  Menu01Icon,
   Search01Icon,
+  TagsIcon,
   Tick02Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons"
@@ -25,6 +29,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -64,7 +69,7 @@ import {
 import { isHttpUrl } from "@/lib/validation"
 
 const TOOLBAR_BUTTON_CLASS =
-  "h-8 gap-1.5 rounded-lg border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-none hover:bg-slate-50 hover:text-slate-900"
+  "h-8 shrink-0 gap-1.5 rounded-lg border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-none hover:bg-slate-50 hover:text-slate-900"
 
 const DATE_COLUMN_KEYS = new Set([
   "start-date",
@@ -283,6 +288,72 @@ function FilterMenu({ label, options, selected, onChange }: FilterMenuProps) {
   )
 }
 
+type MobileTrackerMenuProps = {
+  onOpenColumns: () => void
+  onOpenStatuses: () => void
+  onCreate: () => void
+}
+
+function MobileTrackerMenu({
+  onOpenColumns,
+  onOpenStatuses,
+  onCreate,
+}: MobileTrackerMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            aria-label="Open tracker menu"
+            title="Menu"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 outline-none transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-indigo-500/30 lg:hidden"
+          >
+            <HugeiconsIcon
+              icon={Menu01Icon}
+              strokeWidth={2}
+              className="size-4"
+            />
+          </button>
+        }
+      />
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Tracker</DropdownMenuLabel>
+          <DropdownMenuItem onClick={onOpenColumns}>
+            <HugeiconsIcon
+              icon={LayoutTableIcon}
+              strokeWidth={1.8}
+              className="size-4 text-slate-400"
+            />
+            Columns
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onOpenStatuses}>
+            <HugeiconsIcon
+              icon={TagsIcon}
+              strokeWidth={1.8}
+              className="size-4 text-slate-400"
+            />
+            Statuses
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={onCreate}
+          className="text-indigo-600 focus:bg-indigo-50 focus:text-indigo-700"
+        >
+          <HugeiconsIcon
+            icon={Add01Icon}
+            strokeWidth={2}
+            className="size-4 text-indigo-500"
+          />
+          New application
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function GuestProfileMenu() {
   return (
     <DropdownMenu>
@@ -329,7 +400,7 @@ type EditableCellProps = {
 }
 
 function columnWidthClass(column: TrackerColumn): string {
-  if (column.key === "university") return "min-w-[220px]"
+  if (column.key === "university") return "min-w-[180px] sm:min-w-[220px]"
   if (DATE_COLUMN_KEYS.has(column.key) || column.type === "date") {
     return "min-w-[165px] whitespace-nowrap"
   }
@@ -796,7 +867,7 @@ export function TrackerTable({
                         />
                       </TableCell>
                       {index === 0 ? (
-                        <TableCell className="min-w-[150px] border-r border-b border-slate-100 px-4 py-3.5 align-middle">
+                        <TableCell className="min-w-[130px] border-r border-b border-slate-100 px-4 py-3.5 align-middle sm:min-w-[150px]">
                           <MoveToMenu
                             currentStatus={statuses.find(
                               (item) => item.key === app.statusKey
@@ -869,10 +940,10 @@ export function TrackerTable({
   }
 
   return (
-    <div className="flex min-h-svh flex-col bg-[#F4F5F7] px-4 sm:px-6">
-      <div className="mx-auto my-6 w-full max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-        <header className="flex h-14 items-center justify-between gap-4 border-b border-slate-200/80 px-5">
-          <div className="flex min-w-0 flex-none items-center gap-2 sm:flex-1">
+    <div className="flex min-h-svh flex-col bg-[#F4F5F7] px-3 sm:px-6">
+      <div className="mx-auto my-3 w-full max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm sm:my-6">
+        <header className="flex h-14 items-center justify-between gap-3 border-b border-slate-200/80 px-4 sm:gap-4 sm:px-5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
               <HugeiconsIcon
                 icon={GraduationCapIcon}
@@ -880,7 +951,7 @@ export function TrackerTable({
                 className="size-4"
               />
             </span>
-            <span className="hidden truncate text-[15px] font-semibold tracking-tight text-slate-900 sm:inline">
+            <span className="truncate text-[15px] font-semibold tracking-tight text-slate-900">
               uni-tracker
             </span>
             <HugeiconsIcon
@@ -893,13 +964,18 @@ export function TrackerTable({
             </span>
           </div>
 
-          <div className="flex min-w-0 flex-none items-center justify-end gap-2 sm:flex-1">
+          <div className="flex shrink-0 items-center justify-end gap-2">
+            <MobileTrackerMenu
+              onOpenColumns={onOpenColumns}
+              onOpenStatuses={onOpenStatuses}
+              onCreate={() => openCreateDialog()}
+            />
             {authControls ?? <GuestProfileMenu />}
           </div>
         </header>
 
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1">
+        <div className="flex flex-col gap-2.5 border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-1">
             <div className="relative w-full sm:w-64">
               <HugeiconsIcon
                 icon={Search01Icon}
@@ -914,51 +990,53 @@ export function TrackerTable({
                 }
                 placeholder="Search applications..."
                 aria-label="Search applications"
-                className="h-8 w-full rounded-lg border-slate-200 bg-slate-50 pr-12 pl-8 text-sm text-slate-700 shadow-none transition-colors placeholder:text-slate-400 focus-visible:border-slate-300 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500/15"
+                className="h-8 w-full rounded-lg border-slate-200 bg-slate-50 pr-10 pl-8 text-sm text-slate-700 shadow-none transition-colors placeholder:text-slate-400 focus-visible:border-slate-300 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500/15 sm:pr-12"
               />
               <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[10px] leading-none font-medium text-slate-400 select-none sm:inline-flex">
                 ⌘K
               </kbd>
             </div>
-            <FilterMenu
-              label="Status"
-              options={filterChoices.statuses.map((status) => ({
-                value: status.key,
-                label: status.name,
-              }))}
-              selected={filters.statuses}
-              onChange={(nextStatuses) =>
-                onFiltersChange({ ...filters, statuses: nextStatuses })
-              }
-            />
-            <FilterMenu
-              label="Type"
-              options={filterChoices.types.map((value) => ({
-                value,
-                label: value,
-              }))}
-              selected={filters.types}
-              onChange={(types) => onFiltersChange({ ...filters, types })}
-            />
-            {filtersActive ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={onClearFilters}
-                className="h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-              >
-                <HugeiconsIcon
-                  icon={Cancel01Icon}
-                  strokeWidth={2}
-                  className="size-3.5"
-                />
-                Clear
-              </Button>
-            ) : null}
+            <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:overflow-visible sm:pb-0">
+              <FilterMenu
+                label="Status"
+                options={filterChoices.statuses.map((status) => ({
+                  value: status.key,
+                  label: status.name,
+                }))}
+                selected={filters.statuses}
+                onChange={(nextStatuses) =>
+                  onFiltersChange({ ...filters, statuses: nextStatuses })
+                }
+              />
+              <FilterMenu
+                label="Type"
+                options={filterChoices.types.map((value) => ({
+                  value,
+                  label: value,
+                }))}
+                selected={filters.types}
+                onChange={(types) => onFiltersChange({ ...filters, types })}
+              />
+              {filtersActive ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={onClearFilters}
+                  className="h-8 shrink-0 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                >
+                  <HugeiconsIcon
+                    icon={Cancel01Icon}
+                    strokeWidth={2}
+                    className="size-3.5"
+                  />
+                  Clear
+                </Button>
+              ) : null}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <div className="hidden flex-wrap items-center gap-2 lg:flex">
             <Button
               type="button"
               size="sm"
@@ -993,7 +1071,7 @@ export function TrackerTable({
               type="button"
               size="sm"
               onClick={() => openCreateDialog()}
-              className="ml-auto h-8 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30 sm:ml-0"
+              className="h-8 shrink-0 gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus-visible:ring-indigo-500/30"
             >
               + New application
             </Button>
@@ -1002,7 +1080,8 @@ export function TrackerTable({
 
         <div className="relative">
           <div
-            className="tracker-scroll relative h-[520px] overflow-auto"
+            className="tracker-scroll relative overflow-auto"
+            style={{ height: "clamp(300px, calc(100svh - 15rem), 520px)" }}
             onScroll={(event) =>
               setScrolledX(event.currentTarget.scrollLeft > 0)
             }
@@ -1039,7 +1118,7 @@ export function TrackerTable({
                         </span>
                       </TableHead>
                       {index === 0 ? (
-                        <TableHead className="sticky top-0 z-20 h-10 min-w-[150px] border-r border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500">
+                        <TableHead className="sticky top-0 z-20 h-10 min-w-[130px] border-r border-b border-slate-200 bg-white px-4 text-center text-[12px] font-medium text-slate-500 sm:min-w-[150px]">
                           <span className="inline-flex items-center gap-1.5">
                             Status
                             <HugeiconsIcon
@@ -1110,7 +1189,7 @@ export function TrackerTable({
           ) : null}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-5 py-2.5 text-xs text-slate-500">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-500 sm:px-5">
           <span>
             {activeApplications.length}{" "}
             {activeApplications.length === 1 ? "application" : "applications"}{" "}

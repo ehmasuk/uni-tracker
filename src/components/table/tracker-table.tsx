@@ -11,7 +11,9 @@ import {
   Delete02Icon,
   GraduationCapIcon,
   LayoutTableIcon,
+  McpServerIcon,
   Menu01Icon,
+  PathfinderUniteFreeIcons,
   Route01Icon,
   Search01Icon,
   TagsIcon,
@@ -972,7 +974,7 @@ export function TrackerTable({
     <div className="flex min-h-svh flex-col bg-canvas px-3 sm:px-6">
       <div
         className={cn(
-          "mx-auto my-3 w-full max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white sm:my-6",
+          "mx-auto my-3 w-full max-w-360 overflow-hidden rounded-2xl border border-slate-200/90 bg-white sm:my-6",
           CARD_SHADOW
         )}
       >
@@ -980,9 +982,9 @@ export function TrackerTable({
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-indigo-600 text-white shadow-[0_2px_6px_-1px_rgba(79,70,229,0.4)]">
               <HugeiconsIcon
-                icon={Route01Icon}
-                strokeWidth={1.9}
-                className="size-[18px]"
+                icon={PathfinderUniteFreeIcons}
+                strokeWidth={1.7}
+                className="size-4.5"
               />
             </span>
             <span className="truncate text-[13px] font-bold tracking-[0.12em] text-slate-900">
